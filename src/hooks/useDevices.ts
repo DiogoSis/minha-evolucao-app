@@ -1,6 +1,6 @@
 // Device state for the cards: is the metric's device connected, does it have history, is the watch delivering.
 import { isDemo } from '../app/runtime';
-import { cardVisibility, METRIC_DEVICE, type CardVisibility } from '../domain/devices';
+import { cardVisibility, METRIC_DEVICE, type CardVisibility, type WatchState } from '../domain/devices';
 import type { MetricType } from '../domain/types';
 import { useConnections, useSampleCounts } from './useData';
 import { useSync } from './useSync';
@@ -24,7 +24,8 @@ export function useVisibility(metric: MetricType): Visibility {
   };
 }
 
-export type WatchState = 'ok' | 'unavailable' | 'no_permission' | 'no_data';
+export type { WatchState } from '../domain/devices';
+
 /** Whether the watch data can be expected: Health Connect available, permitted and already delivering. */
 export function useWatchState(): WatchState {
   const sync = useSync();

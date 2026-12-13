@@ -19,7 +19,7 @@ import {
   periodPhrase,
   spokenDelta,
   valueParts,
-} from '../src/format.ts';
+} from '../src/ui/format.ts';
 import { migrate } from '../src/data/migrations.ts';
 import { countSamples, insertSamples } from '../src/data/repositories/samples.ts';
 import { memoryDb } from './helpers/sqlite.ts';
@@ -185,7 +185,7 @@ test('countSamples groups by type and source with the newest origin', async () =
 });
 
 test('chart summaries read as sentences', async () => {
-  const { lineSummary, barSummary } = await import('../src/format.ts');
+  const { lineSummary, barSummary } = await import('../src/ui/format.ts');
   assert.equal(
     lineSummary('weight', '30d', 82.1, 81.3, { averaged: true, goal: 78 }),
     'Peso, últimos 30 dias: a média de 7 dias foi de 82,10 kg para 81,30 kg, queda de 0,80 quilos. Meta 78,00 kg.',

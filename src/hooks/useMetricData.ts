@@ -49,6 +49,8 @@ export function useMetricData(metric: MetricType, period: UiPeriod, wide: Period
   }, [main.data, main.loading, main.error, main.reload, period, metric]);
 }
 
+export type MetricData = ReturnType<typeof useMetricData>;
+
 /** A series derived from weight + profile (age taken at each weighing). Empty when the profile lacks a field. */
 export function bodyData(
   weight: { all: readonly DailyPoint[]; finished: readonly DailyPoint[] },
