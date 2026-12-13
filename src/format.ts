@@ -7,8 +7,6 @@ export type { BodyMetric };
 export type AnyMetric = UiMetric | BodyMetric;
 export type UiPeriod = '7d' | '30d' | '90d' | 'all';
 
-/** Fixed card order (the series palette follows this order — do not reorder). */
-export const UI_METRICS: readonly UiMetric[] = ['weight', 'steps'];
 export const BODY_METRICS: readonly BodyMetric[] = ['bmi', 'body_fat', 'lean_mass', 'bmr'];
 
 export const METRIC_LABELS: Record<AnyMetric, { short: string; long: string; unit: string }> = {

@@ -25,7 +25,6 @@ import {
   comparePrevious,
   completeDays,
   countScale,
-  deltaVsMean,
   inPeriod,
   lineScale,
   METRIC_DEVICE,
@@ -173,15 +172,6 @@ test('goal input validation', () => {
   );
   assert.equal(validateGoalTarget('steps', 'up', 8000.5, null, fmtSteps), 'Digite um número inteiro de passos.');
   assert.equal(validateGoalTarget('steps', 'up', 10_000, 7500, fmtSteps), null);
-});
-
-test('delta vs. personal mean', () => {
-  const pts = [
-    ...Array.from({ length: 10 }, (_, i) => ({ date: day('2026-10-01', i), value: 58 })),
-    { date: '2026-10-16', value: 60 },
-  ];
-  assert.equal(deltaVsMean(pts), 2);
-  assert.equal(deltaVsMean([{ date: '2026-10-16', value: 60 }]), null);
 });
 
 test('countSamples groups by type and source with the newest origin', async () => {

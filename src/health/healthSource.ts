@@ -6,4 +6,5 @@ import type { HealthSource } from './source';
 // The environment is constant for the lifetime of this application.
 export const healthSource: HealthSource = isDemo
   ? demoHealthSource
-  : require('./healthConnectSource').healthConnectSource;
+  : // eslint-disable-next-line @typescript-eslint/no-require-imports -- conditional on purpose (see above)
+    require('./healthConnectSource').healthConnectSource;

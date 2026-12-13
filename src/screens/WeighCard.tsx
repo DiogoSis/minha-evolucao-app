@@ -7,7 +7,7 @@ import { Button } from '../components/Button';
 import { useScale } from '../useScale';
 import { isDemo } from '../runtime';
 import { canSave } from '../protocol';
-import { listMeasurements, saveMeasurement } from '../storage';
+import { openStorage, saveWeighing } from '../storage';
 import { colors, maxScale, radius, space, type } from '../theme';
 
 const weight = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -23,7 +23,7 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
   const savingLock = useRef(false);
   const refresh = async () => {
     try {
-      await listMeasurements();
+      await openStorage();
       setReady(true);
       setDbError('');
     } catch {
@@ -42,9 +42,9 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
     setSaving(true);
     const captured = scale.sample;
     scale.stop('Salvando pesagem…');
-    // saveMeasurement announces the change, so Hoje and Evolução refresh by themselves.
+    // saveWeighing announces the change, so Hoje and Evolução refresh by themselves.
     try {
-      await saveMeasurement(captured);
+      await saveWeighing(captured);
       await refresh();
       scale.stop('Pesagem salva. Seu histórico está atualizado.');
     } catch {

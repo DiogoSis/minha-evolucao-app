@@ -1,6 +1,5 @@
 // Pure helpers that shape evolution.ts results for the screens (tested in Node). No React, no storage.
 import {
-  addDays,
   dailySeries,
   dayKey,
   dayNumber,
@@ -193,16 +192,6 @@ export function validateGoalTarget(
 export function deadlineAfter(startAt: string, months: number): string {
   const d = new Date(startAt);
   return new Date(d.getFullYear(), d.getMonth() + months, d.getDate(), 23, 59).toISOString();
-}
-
-/** Latest value minus the mean of the previous `days` days (for "vs. sua média"). */
-export function deltaVsMean(points: readonly DailyPoint[], days = 30): number | null {
-  if (points.length < 2) return null;
-  const last = points.at(-1)!;
-  const limit = addDays(last.date, -days);
-  const base = points.filter(p => p.date < last.date && p.date >= limit).map(p => p.value);
-  const m = mean(base);
-  return m == null ? null : last.value - m;
 }
 
 /** Re-export so screens build daily series from one place. */

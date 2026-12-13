@@ -8,7 +8,7 @@ import type { BodyMetric, MetricType, Profile } from '../health/types';
 import type { UiPeriod } from '../format';
 
 /** Enough history for the "previous period" comparison of each UI period. */
-export const widePeriod = (period: UiPeriod): Period =>
+const widePeriod = (period: UiPeriod): Period =>
   (({ '7d': '30d', '30d': '90d', '90d': '6m', all: 'all' }) as const)[period];
 
 /**

@@ -40,5 +40,8 @@ yarn-error.*
 /ios
 /android
 
+# Claude Code / agentes (locais, fora do repositório)
 .claude/
 .agents/
+CLAUDE.md
+skills-lock.json

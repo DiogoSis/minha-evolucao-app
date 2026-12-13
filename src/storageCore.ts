@@ -91,34 +91,6 @@ export function measurementToSample(record: Measurement): HealthSample {
   };
 }
 
-function isMeasurement(data: unknown): data is Measurement {
-  return (
-    typeof data === 'object' &&
-    data !== null &&
-    typeof (data as Measurement).weightKg === 'number' &&
-    typeof (data as Measurement).receivedAt === 'string'
-  );
-}
-
-/** Weight sample → legacy shape used by App.tsx. Samples without scale data get neutral fields. */
-export function sampleToMeasurement(sample: HealthSample): Measurement {
-  if (isMeasurement(sample.data)) return { ...sample.data, id: sample.id, weightKg: sample.value };
-  return {
-    id: sample.id,
-    sessionId: sample.id,
-    weightKg: sample.value,
-    receivedAt: sample.startAt,
-    stable: true,
-    unit: 'kg',
-    rawHex: '',
-    embeddedAddress: '',
-    impedanceRaw: 0,
-    parserVersion: '',
-    deviceId: sample.origin ?? sample.source,
-    source: sample.source === 'demo' ? 'demo' : undefined,
-  };
-}
-
 /** Row of the legacy `measurements` table → sample, or null when the JSON is unusable (it stays in the backup table). */
 export function legacyRowToSample(row: { id: string; received_at: string; data: string }): HealthSample | null {
   try {

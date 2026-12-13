@@ -14,12 +14,10 @@ import {
   querySamples,
   readConnections,
   readProfile,
-  sampleToMeasurement,
   toIso,
   upsertGoal,
   writeConnections,
   writeProfile,
-  type Measurement,
 } from './storageCore';
 
 export type { Measurement, SampleCount } from './storageCore';
@@ -148,21 +146,14 @@ export async function saveProfile(profile: Profile): Promise<void> {
   emitDataChanged(['settings']);
 }
 
-// ---- Legacy adapters (App.tsx) -------------------------------------------
+// ---- Scale -------------------------------------------------------------
 
-/** Scale weighings (source 'scale' or 'demo'), newest first, in the legacy shape. */
-export async function listMeasurements(): Promise<Measurement[]> {
-  const samples = await listSamples('weight');
-  return samples
-    .filter(sample => sample.source === 'scale' || sample.source === 'demo')
-    .reverse()
-    .map(sampleToMeasurement);
+/** Opens (and migrates) the database. Rejects when it cannot be opened. */
+export async function openStorage(): Promise<void> {
+  await db();
 }
 
-export async function saveMeasurement(sample: Sample): Promise<void> {
+/** Saves a stable scale reading as a weight sample (id = capture session, so re-saving never duplicates). */
+export async function saveWeighing(sample: Sample): Promise<void> {
   await saveSamples([measurementToSample({ ...sample, id: sample.sessionId })]);
-}
-
-export async function deleteMeasurement(id: string): Promise<void> {
-  await deleteSample(id);
 }

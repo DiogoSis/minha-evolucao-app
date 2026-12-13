@@ -1,5 +1,5 @@
 // Thin React hooks over storage + evolution. All reload automatically after any write (see ./events).
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { isDemo } from '../runtime';
 import {
@@ -24,20 +24,14 @@ import { healthSource } from './healthSource';
 import { PERMISSION_DENIED_MESSAGE, type Availability, type PermissionResult } from './source';
 import { syncHealth, type SyncResult } from './sync';
 import {
-  comparePeriods,
-  dailySeries,
   dailySummary,
   milestones,
-  movingAverage,
   periodRange,
-  slope,
   stepsWeightObservations,
-  type DailyPoint,
   type DailySummary,
   type Milestone,
   type Observation,
   type Period,
-  type PeriodComparison,
 } from './evolution';
 import { METRIC_DEVICE } from './view';
 import {
@@ -107,39 +101,6 @@ export function useSamples(type: MetricType, period: Period = '30d'): AsyncState
     [type],
     key,
   );
-}
-
-export type Trend = {
-  points: DailyPoint[];
-  average7d: DailyPoint[];
-  slopePerWeek: number | null;
-  slopePerMonth: number | null;
-  week: PeriodComparison;
-  month: PeriodComparison;
-};
-
-/** Daily series + 7-day moving average + slope + week/month comparisons for one metric. */
-export function useTrend(type: MetricType, period: Period = '90d'): AsyncState<HealthSample[]> & { trend: Trend } {
-  // Comparisons need up to 60 days even when the chart period is shorter.
-  const wide = typeof period === 'string' && ['7d', '30d'].includes(period) ? '90d' : period;
-  const state = useSamples(type, wide);
-  const trend = useMemo<Trend>(() => {
-    const now = new Date();
-    const all = dailySeries(state.data);
-    const { from } = periodRange(period, now);
-    const fromKey = from ? from.toISOString() : '';
-    const inPeriod = from ? dailySeries(state.data.filter(s => s.startAt >= fromKey)) : all;
-    const average7d = movingAverage(all, 7).filter(p => inPeriod.some(q => q.date === p.date));
-    return {
-      points: inPeriod,
-      average7d,
-      slopePerWeek: slope(inPeriod, 7),
-      slopePerMonth: slope(inPeriod, 30),
-      week: comparePeriods(all, 'week', now),
-      month: comparePeriods(all, 'month', now),
-    };
-  }, [state.data, periodKey(period)]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...state, trend };
 }
 
 /** Goals (all, or of one metric) plus save/delete. */

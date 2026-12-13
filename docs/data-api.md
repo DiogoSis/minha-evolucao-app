@@ -24,8 +24,6 @@ type Period = '7d' | '30d' | '90d' | '6m' | '1y' | 'all' | { from: Date | string
 type AsyncState<T> = { data: T; loading: boolean; error: string | null; reload(): Promise<void> };
 
 useSamples(type: MetricType, period?: Period /* '30d' */): AsyncState<HealthSample[]>      // mais antigo primeiro
-useTrend(type, period?: Period /* '90d' */): AsyncState<HealthSample[]> & { trend: Trend }
-  // Trend = { points: DailyPoint[]; average7d: DailyPoint[]; slopePerWeek; slopePerMonth; week: PeriodComparison; month: PeriodComparison }
 useGoals(type?): AsyncState<Goal[]> & { saveGoal(goal): Promise<void>; deleteGoal(id): Promise<void> }
 useDailySummary(): AsyncState<DailySummary | null>   // peso do dia + passos de hoje
 useInsights(): AsyncState<{ milestones: Milestone[]; observations: Observation[] }>
@@ -57,8 +55,8 @@ Exemplos:
 const { data: connections } = useConnections();
 if (connections === null) return <OnboardingScreen />;
 
-const { trend, loading } = useTrend('weight', '90d');
-// gráfico: trend.points (diário) + trend.average7d (média móvel 7 dias); "−0,4 kg/semana" = trend.slopePerWeek
+const weight = useMetricData('weight', '30d');   // src/screens/useMetricData.ts
+// gráfico: weight.points (diário) + weight.average7d (média móvel 7 dias); variação no período = weight.change
 
 const sync = useSync({ auto: true });
 if (sync.granted?.length === 0) <Button title="Permitir acesso" onPress={sync.requestPermissions} />
@@ -157,7 +155,7 @@ deleteSample(id) · listGoals(type?) · saveGoal(goal) · deleteGoal(id)
 getSyncState(source) · setSyncState(source, iso) · resetSyncState(source) · clearDemoData()
 getConnections(): Promise<Connections | null> · saveConnections(c)      // emite 'settings'
 getProfile(): Promise<Profile> · saveProfile(p)                         // emite 'settings'; campos faltando → null
-listMeasurements / saveMeasurement / deleteMeasurement                  // legado, sobre `samples`
+openStorage() · saveWeighing(sample)                                    // balança: abre o banco; salva leitura estável (id = sessão)
 ```
 
 Por baixo (`src/storageCore.ts`): `SCHEMA_VERSION = 2`, `REMOVED_TYPES`, `readSetting<T>(db, key)`, `writeSetting(db, key, value)`, `readConnections`, `writeConnections`, `readProfile`, `writeProfile`, `deleteSyncState(db, source)`.

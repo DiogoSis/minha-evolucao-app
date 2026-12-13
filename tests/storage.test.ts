@@ -12,7 +12,6 @@ import {
   readConnections,
   readProfile,
   readSetting,
-  sampleToMeasurement,
   upsertGoal,
   writeConnections,
   writeProfile,
@@ -57,7 +56,6 @@ test('measurementToSample keeps raw scale data and maps demo source', () => {
   );
   assert.deepEqual(s.data, m);
   assert.equal(measurementToSample(measurement('b', m.receivedAt, 70, 'demo')).source, 'demo');
-  assert.deepEqual(sampleToMeasurement(s), m);
 });
 
 test('legacy rows with broken JSON are skipped (they stay in the backup table)', () => {
