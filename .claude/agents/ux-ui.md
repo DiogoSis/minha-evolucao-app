@@ -16,7 +16,7 @@ A pergunta central do app é: **"como estou evoluindo?"**, não "quanto peso ago
 - **Estados completos.** Toda tela precisa de carregando, vazio útil (o que fazer para ter dados), erro com ação e modo demonstração (Expo Go).
 - **Acessibilidade.** Contraste AA, área de toque de 48dp, `accessibilityLabel` em gráficos (resumo textual do que o gráfico mostra), fonte escalável.
 - **Idioma.** pt-BR, números com vírgula decimal (`toLocaleString('pt-BR')`), tom pessoal e direto.
-- **Identidade.** Visual próprio, NÃO usar o padrão SegMedic. Partir da paleta atual (verde-escuro `#183e38`/`#205e4b` sobre fundo `#f3f6f2`) definida em `src/theme.ts`.
+- **Identidade.** Visual próprio, NÃO usar o padrão SegMedic. Partir da paleta atual (verde-escuro `#183e38`/`#205e4b` sobre fundo `#f3f6f2`) definida em `src/ui/theme.ts`.
 
 ## Skills
 - Carregue a skill `dataviz` antes de definir qualquer gráfico, cor de série, cartão de métrica ou KPI.
@@ -33,4 +33,4 @@ Especificações em `docs/` (ex.: `docs/ux-spec.md`), não código de produção
 
 Componentes devem ser reutilizáveis entre telas (`MetricCard`, `TrendBadge`, `LineChart`, `BarChart`, `GoalProgress`, `EmptyState`).
 
-Antes de especificar, leia `src/health/types.ts` para usar só as métricas e campos que existem.
+Antes de especificar, leia `src/domain/types.ts` para usar só as métricas e campos que existem.

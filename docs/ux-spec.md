@@ -1,6 +1,6 @@
 # Minha evolução: especificação de UX/UI
 
-Versão 2 (16/10/2026). Público: engenheiro de frontend. Fonte de dados: `src/health/types.ts`, `src/health/evolution.ts`, `src/health/view.ts` e `src/health/body.ts` (API em `docs/data-api.md`). Quando esta spec e o código atual divergirem nos textos da captura da balança, **vale o texto atual do `WeighCard`**.
+Versão 2 (16/10/2026). Público: engenheiro de frontend. Fonte de dados: `src/domain/` (`types.ts`, `series.ts`, `comparison.ts`, `goals.ts`, `insights.ts`, `body/`) (API em `docs/data-api.md`). Quando esta spec e o código atual divergirem nos textos da captura da balança, **vale o texto atual do `WeighCard`**.
 
 **O que mudou da v1:** o app acompanha só **peso** (balança Yoda1) e **passos** (relógio, via Health Connect). Batimentos, repouso, HRV, estresse, sono e recuperação saíram da UI e do banco (migração v2). Entraram: onboarding de conexões, perfil opcional e métricas corporais derivadas (IMC, % gordura, massa magra, TMB) mostradas como evolução no tempo.
 
@@ -35,7 +35,7 @@ Pergunta central do app: **"como estou evoluindo?"**. A média de 7 dias e a var
 
 ---
 
-## 1. Tokens de design (`src/theme.ts`)
+## 1. Tokens de design (`src/ui/theme.ts`)
 
 O arquivo exporta `colors`, `series`, `chart`, `type`, `space`, `radius` e `touch` como objetos `as const`. Todas as razões de contraste abaixo foram medidas.
 
@@ -68,7 +68,7 @@ O arquivo exporta `colors`, `series`, `chart`, `type`, `space`, `radius` e `touc
 
 ### 1.2 Cores de série (validadas com a skill `dataviz`)
 
-Cada gráfico mostra **uma métrica só**, nunca dois eixos. A cor serve para identificar a métrica e acompanha a métrica em todas as telas: cartão, gráfico, chip e legenda. O mapa fica em `metricColor: Record<UiMetric | BodyMetric, string>`.
+Cada gráfico mostra **uma métrica só**, nunca dois eixos. A cor serve para identificar a métrica e acompanha a métrica em todas as telas: cartão, gráfico, chip e legenda. O mapa fica em `metricColor: Record<AnyMetric, string>`.
 
 | Métrica | Token |
 |---|---|
@@ -79,7 +79,7 @@ Cada gráfico mostra **uma métrica só**, nunca dois eixos. A cor serve para id
 | Massa magra | `metricColor.lean_mass` |
 | TMB | `metricColor.bmr` |
 
-- **Hex final em `src/theme.ts`.** Reaproveitar a paleta já validada da v1 na **ordem dos chips** (Peso → Passos → IMC → % gordura → Massa magra → TMB) mantém os pares vizinhos que passaram (`#2a78d6`, `#eb6834`, `#1baf7a`, `#6250d6`, `#e87ba4`). A sexta cor (TMB) exige rodar de novo `validate_palette.js --mode light --surface #ffffff` nessa ordem antes de fechar.
+- **Hex final em `src/ui/theme.ts`.** Reaproveitar a paleta já validada da v1 na **ordem dos chips** (Peso → Passos → IMC → % gordura → Massa magra → TMB) mantém os pares vizinhos que passaram (`#2a78d6`, `#eb6834`, `#1baf7a`, `#6250d6`, `#e87ba4`). A sexta cor (TMB) exige rodar de novo `validate_palette.js --mode light --surface #ffffff` nessa ordem antes de fechar.
 - **Não mude a ordem dos chips** sem validar de novo.
 - **Alívio para cores abaixo de 3:1.** Esses gráficos sempre mostram o rótulo direto do último valor e o resumo em texto. Além disso, a lista de histórico funciona como visão em tabela. Por isso, o texto nunca usa a cor da série: valores e rótulos usam `ink`/`inkMuted`.
 - **Régua do IMC** (`BmiScale`, §4.10): as 6 faixas usam tons neutros em degradê de `surfaceMuted` a `inkMuted`, **nunca** vermelho/verde. A faixa "Peso normal" não é destacada por cor; o marcador do valor atual é `ink`.
@@ -144,12 +144,12 @@ O `App.tsx` usa 64 para o peso da captura. Reduza para `hero` = 56, para caber c
   - altura ≥ 56 + inset inferior
 - **Sem cabeçalho nativo.** Cada tela desenha o próprio título dentro do `ScrollView`.
 - **Parâmetros:**
-  - `Metrics` recebe `{ metric?: UiMetric | BodyMetric; focusCapture?: boolean }`.
+  - `Metrics` recebe `{ metric?: AnyMetric; focusCapture?: boolean }`.
   - `Settings` recebe `{ section?: 'profile' | 'connections' | 'goals' | 'export' }`, que rola até a seção pedida (`'sources'` da v1 virou `'connections'`).
 - **Telas empilhadas** (stack dentro de Ajustes, ou modal): `GoalForm` (título "Nova meta" ou "Editar meta") e `Privacy`, com botão voltar nativo.
 - **Período compartilhado.** Um contexto `PeriodContext` guarda `period: '7d' | '30d' | '90d' | 'all'`, com padrão `'30d'`. Evolução e Métricas usam o mesmo valor. Fica só em memória.
 
-## 3. Formatação (`src/format.ts`, funções puras e testadas)
+## 3. Formatação (`src/ui/format.ts`, funções puras e testadas)
 
 | Função | Regra | Exemplos |
 |---|---|---|
@@ -160,7 +160,7 @@ O `App.tsx` usa 64 para o peso da captura. Reduza para `hero` = 56, para caber c
 | `fmtPercent(v)` | 1 casa | `22,4 %` |
 | `fmtKcal(v)` | inteiro, separador de milhar | `1.650 kcal/dia` |
 | massa magra | igual a `fmtWeight`, 1 casa | `58,1 kg` |
-| `fmtDelta(metric, d)` | mesma unidade e casas da métrica, com sinal; vale para `UiMetric` e `BodyMetric` | `−0,80 kg`, `+512 passos`, `−0,4` (IMC), `−0,6 %`, `+12 kcal/dia` |
+| `fmtDelta(metric, d)` | mesma unidade e casas da métrica, com sinal; vale para `MetricType` e `BodyMetric` | `−0,80 kg`, `+512 passos`, `−0,4` (IMC), `−0,6 %`, `+12 kcal/dia` |
 | `fmtRate` | ritmo | `−0,40 kg/semana`, `+300 passos/semana` |
 | `fmtDate` | relativo até 6 dias, depois data curta | `hoje, 08:12` · `ontem, 22:40` · `seg., 13 out.` · `13/10/2026` |
 | `fmtLongDate` | data por extenso | `quinta-feira, 16 de outubro` |
@@ -181,9 +181,9 @@ Rótulos falados (`METRIC_LABELS[m].unit`): "quilos", "passos", "pontos de IMC",
 
 ---
 
-## 4. Componentes (`src/components/`)
+## 4. Componentes (`src/ui/components/`)
 
-Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass'` e `Period = '7d' | '30d' | '90d' | 'all'`. Onde a spec diz `metric`, componentes de série (`MetricCard`, `LineChart`, `TrendBadge`, `MetricChips`) aceitam `UiMetric | BodyMetric`.
+Tipos `MetricType = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass'` e `Period = '7d' | '30d' | '90d' | 'all'`. Onde a spec diz `metric`, componentes de série (`MetricCard`, `LineChart`, `TrendBadge`, `MetricChips`) aceitam `AnyMetric` (`MetricType | BodyMetric`).
 
 ### 4.1 `Button` (extraído do `App.tsx`, sem mudar o comportamento)
 
@@ -203,7 +203,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 ### 4.2 `TrendBadge`
 
 ```ts
-{ metric: UiMetric; delta: number | null; direction: 'toward' | 'away' | 'stable' | 'none';
+{ metric: MetricType; delta: number | null; direction: 'toward' | 'away' | 'stable' | 'none';
   compareLabel: string /* ex.: 'vs. 30 dias anteriores' */ }
 ```
 
@@ -223,7 +223,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 ### 4.3 `MetricCard`
 
 ```ts
-{ metric: UiMetric; title: string; value: string | null /* já formatado */; unit?: string;
+{ metric: MetricType; title: string; value: string | null /* já formatado */; unit?: string;
   caption: string /* ex.: 'Média de 7 dias' */; trend?: TrendBadgeProps; sparkline?: {x: number; y: number}[];
   footnote?: string; variant?: 'hero' | 'default'; onPress?: () => void; state?: 'ok' | 'loading' | 'empty';
   emptyText?: string }
@@ -265,7 +265,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 ### 4.5 `LineChart` (SVG próprio com `react-native-svg`)
 
 ```ts
-{ metric: UiMetric; points: {t: number; v: number}[] /* valores crus */;
+{ metric: MetricType; points: {t: number; v: number}[] /* valores crus */;
   movingAvg?: {t: number; v: number}[]; goal?: number; height?: number /* 200 */;
   formatValue: (v: number) => string; summary: string /* resumo para leitor de tela */ }
 ```
@@ -296,7 +296,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 ### 4.6 `BarChart` (genérico; usado por Passos)
 
 ```ts
-{ metric: UiMetric; bars: { date: string; value: number; partial?: boolean }[]; weekly: boolean;
+{ metric: MetricType; bars: { date: string; value: number; partial?: boolean }[]; weekly: boolean;
   goal?: number; height?: number /* 180 */; formatValue: (v: number) => string; summary: string }
 ```
 
@@ -596,7 +596,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 
 ## 6. Fluxo de captura da balança (Métricas > Peso)
 
-O conteúdo e a lógica do `App.tsx` original vão sem mudanças de comportamento para o cartão de captura (`src/screens/WeighCard.tsx`). O cartão só aparece com a **balança conectada**; desconectada, Métricas › Peso mostra o histórico e a linha "Balança desconectada · histórico preservado" com o link "Conectar em Ajustes" → `Settings {section:'connections'}`.
+O conteúdo e a lógica do `App.tsx` original vão sem mudanças de comportamento para o cartão de captura (`src/screens/Metrics/WeighCard.tsx`). O cartão só aparece com a **balança conectada**; desconectada, Métricas › Peso mostra o histórico e a linha "Balança desconectada · histórico preservado" com o link "Conectar em Ajustes" → `Settings {section:'connections'}`.
 
 - Se mantêm: `useScale`, `canSave`, a trava `savingLock`, a leitura estável travada na sessão (`mergeSample`; só leituras instáveis expiram em 8 s, via `fresh`), o relógio de 1 s e o pacote de diagnóstico hex.
 - **Textos idênticos:**
@@ -656,7 +656,7 @@ O conteúdo e a lógica do `App.tsx` original vão sem mudanças de comportament
   - botões **"Cancelar"** / **"Remover"** (destrutivo)
 - Erro ao salvar: Alert "Não foi possível salvar a meta" · "Tente novamente."
 
-### 7.2 Exportação (`src/health/export.ts` + `expo-file-system` + `expo-sharing`)
+### 7.2 Exportação (`src/domain/export.ts` + `expo-file-system` + `expo-sharing`)
 
 Seção "Exportar" em Ajustes:
 

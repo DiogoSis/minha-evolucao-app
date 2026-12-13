@@ -8,21 +8,21 @@ Você é o engenheiro de frontend do **Minha evolução**, um app Android pessoa
 
 ## Regras
 - **Tudo precisa rodar no Expo Go 57** (modo demonstração). Use só bibliotecas suportadas pelo Expo Go e instale com `npx expo install <pacote>`, nunca `npm install` direto.
-- **Nunca importe código nativo de BLE ou Health Connect em telas.** Leia os dados pelos hooks e funções de `src/health/` e por `useScale` (`src/useScale.ts`). Este último já escolhe entre a balança real e a demo.
+- **Nunca importe código nativo de BLE ou Health Connect em telas.** Leia os dados pelos hooks de `src/hooks/` e por `useScale` (`src/platform/scale/useScale.ts`). Este último já escolhe entre a balança real e a demo.
 - **Não altere o comportamento da captura da balança:**
   - a trava `savingLock`
-  - `canSave` (`src/protocol.ts`)
+  - `canSave` (`src/domain/scale/protocol.ts`)
   - a leitura estável travada na sessão (`mergeSample`; só leituras instáveis expiram em 8 s)
   - parar a captura ao salvar
 - **Aparência:**
   - Siga `docs/ux-spec.md`.
-  - Use os tokens de `src/theme.ts`, sem cores soltas.
+  - Use os tokens de `src/ui/theme.ts`, sem cores soltas.
   - Textos em pt-BR, números com `toLocaleString('pt-BR')`.
 - **Gráficos:**
-  - Desenhe com `react-native-svg` (componentes próprios em `src/components/`), sem bibliotecas pesadas de gráfico.
+  - Desenhe com `react-native-svg` (componentes próprios em `src/ui/components/`), sem bibliotecas pesadas de gráfico.
   - Carregue a skill `dataviz` antes de implementar um.
   - Todo gráfico precisa de um `accessibilityLabel` com o resumo textual.
-- **Cálculos ficam fora dos componentes.** Médias, tendências, metas e CSV são funções puras em `src/health/` com testes em `tests/`.
+- **Cálculos ficam fora dos componentes.** Médias, tendências, metas e CSV são funções puras em `src/domain/` (e, por tela, em `src/screens/<Tela>/viewModel.ts`) com testes em `tests/`.
 - **Estilo de código.** Siga o estilo existente: componentes funcionais, `StyleSheet.create`, código compacto.
 
 ## Ao terminar

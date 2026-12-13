@@ -84,7 +84,7 @@ Depois de atualizar, as permissões antigas (batimentos, HRV, sono) podem contin
 
 O perfil é opcional e fica só no celular (Ajustes › Perfil). Validação: altura de 100 a 250 cm (aceita `175`, `175,5` ou `1,75`); nascimento entre 1900 e hoje, com idade de 10 a 120 anos.
 
-As métricas derivadas **não são gravadas**: são calculadas na leitura, a partir da série de peso e do perfil. Por isso, mudar a altura ou o sexo recalcula todo o histórico, e a idade usada é a **idade na data de cada pesagem**, o que mantém a evolução correta ao longo dos anos. Código puro e testado em `src/health/body.ts`.
+As métricas derivadas **não são gravadas**: são calculadas na leitura, a partir da série de peso e do perfil. Por isso, mudar a altura ou o sexo recalcula todo o histórico, e a idade usada é a **idade na data de cada pesagem**, o que mantém a evolução correta ao longo dos anos. Código puro e testado em `src/domain/body/`.
 
 | Métrica | Fórmula | Precisa de |
 |---|---|---|
@@ -135,7 +135,7 @@ Exportação: CSV por métrica (`peso`, `passos`); o CSV de peso traz também IM
 
 - Peso convertido para kg, data/hora de recebimento, histórico e exclusão com confirmação.
 - Pacote bruto, dispositivo, versão do parser e campo elétrico bruto preservados em cada registro.
-- Apenas a balança cujo endereço embutido é `50:E4:52:70:E3:BA` é aceita. Para outra balança, ajuste `SCALE_ADDRESS` em `src/protocol.ts` após confirmar a captura.
+- Apenas a balança cujo endereço embutido é `50:E4:52:70:E3:BA` é aceita. Para outra balança, ajuste `SCALE_ADDRESS` em `src/domain/scale/protocol.ts` após confirmar a captura.
 - Sem conexão GATT: leitura de anúncios BLE em primeiro plano.
 
 Entrada do parser: exatamente 15 bytes de manufacturerData, incluindo os dois bytes do identificador. O primeiro byte é C0; o segundo varia. O pacote de referência é:

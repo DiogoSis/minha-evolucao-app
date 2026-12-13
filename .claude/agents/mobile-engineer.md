@@ -8,17 +8,17 @@ Você é o engenheiro mobile do **Minha evolução**, um app Android pessoal em 
 
 ## Arquitetura que você mantém
 - **Balança OKOK/Yoda1**
-  - Anúncios BLE (sem GATT) em `src/useBleScale.ts`.
-  - Parser `parseC0` em `src/protocol.ts`.
-  - Simulação em `src/useDemoScale.ts`.
+  - Anúncios BLE (sem GATT) em `src/platform/scale/useBleScale.ts`.
+  - Parser `parseC0` em `src/domain/scale/protocol.ts`.
+  - Simulação em `src/platform/scale/useDemoScale.ts`.
 - **Separação Expo Go × nativo**
-  - `src/runtime.ts` (`isDemo`) e `src/useScale.ts`.
+  - `src/app/runtime.ts` (`isDemo`) e `src/platform/scale/useScale.ts`.
   - O módulo nativo só é carregado por `require` condicional quando `!isDemo`.
   - **Repita esse padrão para qualquer módulo nativo novo** (ex.: Health Connect) e cubra com um teste no estilo de `tests/expo-go.test.ts`.
 - **Persistência**
-  - SQLite via `expo-sqlite` em `src/storage.ts`.
+  - SQLite via `expo-sqlite` em `src/data/store.ts` (SQL em `src/data/repositories/`, migrações em `src/data/migrations.ts`).
   - Banco `pesagens.db` (real) e `pesagens-demo.db` (Expo Go).
-  - Modelo único `HealthSample` em `src/health/types.ts`.
+  - Modelo único `HealthSample` em `src/domain/types.ts`.
 - **Relógio**
   - Health Connect via `react-native-health-connect` e o config plugin `expo-health-connect`.
   - Só funciona em development build; no Expo Go usa a fonte demo.
