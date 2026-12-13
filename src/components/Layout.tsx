@@ -1,10 +1,10 @@
 // Small shared pieces: screen header, demo banner, section header, metric chips, card and skeleton.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { METRIC_LABELS, type UiMetric } from '../format';
-import type { BodyMetric } from '../health/types';
+import { METRIC_LABELS } from '../format';
 import { isDemo } from '../runtime';
 import { colors, metricColor, radius, space, type } from '../theme';
+import type { BodyMetric, MetricType } from '../domain/types';
 
 export function ScreenHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   return (
@@ -53,7 +53,7 @@ export const Skeleton = ({ width, height }: { width: number | `${number}%`; heig
   />
 );
 
-export function MetricChips<M extends UiMetric | BodyMetric>({
+export function MetricChips<M extends MetricType | BodyMetric>({
   value,
   onChange,
   metrics,

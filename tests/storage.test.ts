@@ -19,7 +19,7 @@ import {
   type Measurement,
 } from '../src/storageCore.ts';
 import { memoryDb } from './helpers/sqlite.ts';
-import { EMPTY_PROFILE, type HealthSample } from '../src/health/types.ts';
+import { EMPTY_PROFILE, type HealthSample } from '../src/domain/types.ts';
 
 const measurement = (id: string, receivedAt: string, weightKg: number, source?: 'bluetooth' | 'demo'): Measurement => ({
   id,

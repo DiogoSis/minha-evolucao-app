@@ -1,9 +1,8 @@
 // Deterministic demo data (Expo Go): same calendar date → same values, so re-syncing never duplicates.
-import { METRIC_UNITS } from './types.ts';
-import type { HealthSample, MetricType, StepsData } from './types.ts';
+import { DAY_MS, localDayKey } from '../domain/dates.ts';
 import type { HealthSource } from './source.ts';
+import { type HealthSample, METRIC_UNITS, type MetricType, type StepsData } from '../domain/types.ts';
 
-const DAY = 86_400_000;
 const DEMO_METRICS: MetricType[] = ['weight', 'steps'];
 
 function hash(text: string): number {
@@ -24,18 +23,16 @@ function rng(day: string, salt: string): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const pad = (n: number) => String(n).padStart(2, '0');
-const localKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const round = (n: number, step: number) => Math.round(n / step) * step;
 const at = (day: Date, hours: number, minutes = 0) =>
   new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
 /** Days since 2026-07-01 (UTC calendar), used for the slow weight trend. */
 const trendDay = (d: Date) =>
-  Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 6, 1)) / DAY);
+  Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 6, 1)) / DAY_MS);
 
 /** Full-day step total, or null for a day without data (~15%, e.g. watch left on the charger). */
 function stepsFor(day: Date): number | null {
-  const r = rng(localKey(day), 'steps');
+  const r = rng(localDayKey(day), 'steps');
   if (r() < 0.15) return null;
   const dow = day.getDay();
   if (dow === 6) return Math.round(4000 + r() * 9000);
@@ -48,7 +45,7 @@ function stepsFor(day: Date): number | null {
  * midnight); when `now` falls inside the day, the total is partial, proportional to the elapsed time.
  */
 export function demoSamplesForDay(day: Date, now: Date = new Date()): HealthSample[] {
-  const key = localKey(day);
+  const key = localDayKey(day);
   const out: HealthSample[] = [];
   const sample = (type: MetricType, start: Date, end: Date, value: number, data?: unknown): HealthSample => ({
     id: `demo:${type}:${key}`,
@@ -72,7 +69,7 @@ export function demoSamplesForDay(day: Date, now: Date = new Date()): HealthSamp
 
   const total = stepsFor(day);
   const midnight = at(day, 0),
-    next = at(new Date(midnight.getTime() + DAY * 1.5), 0);
+    next = at(new Date(midnight.getTime() + DAY_MS * 1.5), 0);
   if (total !== null && now > midnight) {
     const end = now < next ? now : next;
     const fraction = (end.getTime() - midnight.getTime()) / (next.getTime() - midnight.getTime());
@@ -90,7 +87,7 @@ export function generateDemoSamples(from: Date, to: Date): HealthSample[] {
   const out: HealthSample[] = [];
   const toMs = to.getTime(),
     fromMs = at(from, 0).getTime();
-  for (let day = at(from, 0); day.getTime() <= toMs; day = at(new Date(day.getTime() + DAY * 1.5), 0)) {
+  for (let day = at(from, 0); day.getTime() <= toMs; day = at(new Date(day.getTime() + DAY_MS * 1.5), 0)) {
     for (const s of demoSamplesForDay(day, to)) {
       const start = Date.parse(s.startAt);
       if (start >= fromMs && start <= toMs && Date.parse(s.endAt) <= toMs) out.push(s);

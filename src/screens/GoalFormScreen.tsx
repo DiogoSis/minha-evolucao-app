@@ -1,3 +1,4 @@
+import { METRIC_UNITS, type Goal, type MetricType } from '../domain/types';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,28 +8,25 @@ import { Button, LinkButton } from '../components/Button';
 import { MetricChips, screenStyles } from '../components/Layout';
 import { Segmented } from '../components/Segmented';
 import { METRIC_LABELS, fmtDayMonth } from '../format';
-import type { Goal } from '../health/types';
 import { useGoals } from '../health/useHealth';
-import {
-  DEFAULT_DIRECTION,
-  GOAL_METRICS,
-  deadlineAfter,
-  parseCount,
-  parseDecimal,
-  validateGoalTarget,
-  type GoalMetric,
-} from '../health/view';
 import type { RootParams } from '../navigation';
 import { colors, radius, space, touch, type } from '../theme';
 import { formatterFor } from './shared';
 import { useMetricData } from './useMetricData';
+import {
+  deadlineAfter,
+  DEFAULT_DIRECTION,
+  GOAL_METRICS,
+  parseCount,
+  parseDecimal,
+  validateGoalTarget,
+} from '../domain/goals';
 
 type Deadline = 'keep' | 'none' | 1 | 3 | 6;
 
-const UNIT: Record<GoalMetric, string> = { weight: 'kg', steps: 'passos' };
 export function GoalFormScreen({ route, navigation }: NativeStackScreenProps<RootParams, 'GoalForm'>) {
   const { data: goals, saveGoal, deleteGoal, loading } = useGoals();
-  const [metric, setMetric] = useState<GoalMetric>(route.params?.metric ?? 'weight');
+  const [metric, setMetric] = useState<MetricType>(route.params?.metric ?? 'weight');
   const existing = goals.find(g => g.type === metric);
   const [direction, setDirection] = useState<Goal['direction']>(DEFAULT_DIRECTION[metric]);
   const [text, setText] = useState('');
@@ -137,7 +135,7 @@ export function GoalFormScreen({ route, navigation }: NativeStackScreenProps<Roo
             placeholder={metric === 'steps' ? '8000' : current != null ? fmt(current).split(' ')[0] : ''}
             placeholderTextColor={colors.inkMuted}
           />
-          <Text style={type.body}>{UNIT[metric]}</Text>
+          <Text style={type.body}>{METRIC_UNITS[metric]}</Text>
         </View>
         <Text style={[type.small, { marginTop: space.xs }]}>
           {current != null

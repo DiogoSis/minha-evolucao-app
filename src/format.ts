@@ -1,13 +1,10 @@
 // Pure pt-BR formatting for the screens (tested in Node). Numbers always go through toLocaleString('pt-BR').
-import type { BodyMetric } from './health/types.ts';
+import { STABLE_THRESHOLD } from './domain/comparison.ts';
+import { daysBetween, pad2, toDate } from './domain/dates.ts';
+import { MINUS, num } from './domain/numberFormat.ts';
+import type { AnyMetric, MetricType, UiPeriod } from './domain/types.ts';
 
-export type UiMetric = 'weight' | 'steps';
-export type { BodyMetric };
-/** Any metric shown with a value: measured (weight, steps) or derived from weight + profile. */
-export type AnyMetric = UiMetric | BodyMetric;
-export type UiPeriod = '7d' | '30d' | '90d' | 'all';
-
-export const BODY_METRICS: readonly BodyMetric[] = ['bmi', 'body_fat', 'lean_mass', 'bmr'];
+export { MINUS, num } from './domain/numberFormat.ts';
 
 export const METRIC_LABELS: Record<AnyMetric, { short: string; long: string; unit: string }> = {
   weight: { short: 'Peso', long: 'Peso', unit: 'quilos' },
@@ -17,27 +14,6 @@ export const METRIC_LABELS: Record<AnyMetric, { short: string; long: string; uni
   body_fat: { short: '% gordura', long: 'Gordura corporal (estimativa)', unit: 'pontos percentuais' },
   lean_mass: { short: 'Massa magra', long: 'Massa magra (estimativa)', unit: 'quilos' },
 };
-
-/** |Δ| below this counts as "estável". */
-export const STABLE_THRESHOLD: Record<AnyMetric, number> = {
-  weight: 0.2,
-  steps: 300,
-  bmi: 0.1,
-  bmr: 10,
-  body_fat: 0.3,
-  lean_mass: 0.2,
-};
-/** Tolerance shown for "manter" goals. */
-export const KEEP_BAND: Record<UiMetric, number> = { weight: 1, steps: 500 };
-
-export const MINUS = '−';
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Locale number with fixed decimals and a real minus sign. */
-export function num(value: number, digits = 0): string {
-  const text = value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  return text.replace('-', MINUS);
-}
 
 export const fmtWeight = (kg: number) => `${num(kg, 2)} kg`;
 /** "8.432 passos" */
@@ -123,21 +99,9 @@ const MONTHS = [
 ];
 const MONTHS_SHORT = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
 
-/** Accepts an ISO instant, a Date, or a local day key 'YYYY-MM-DD' (read as local noon). */
-export function toDate(value: Date | string | number): Date {
-  if (value instanceof Date) return value;
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [y, m, d] = value.split('-').map(Number);
-    return new Date(y, m - 1, d, 12);
-  }
-  return new Date(value);
-}
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b) - startOfDay(a)) / 86_400_000);
-
 export const fmtTime = (value: Date | string | number) => {
   const d = toDate(value);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 /** "13 out." */
 export const fmtShortDate = (value: Date | string | number) => {
@@ -172,7 +136,7 @@ export function fmtDate(value: Date | string | number, now: Date = new Date()): 
   if (diff === 0) return `hoje, ${fmtTime(d)}`;
   if (diff === 1) return `ontem, ${fmtTime(d)}`;
   if (diff > 1 && diff <= 6) return fmtWeekdayDate(d);
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
 // ---- Periods ---------------------------------------------------------------
@@ -235,7 +199,7 @@ export function lineSummary(
 
 /** "Passos, últimos 30 dias: média 8.432 passos por dia, mínimo 3.100 passos, máximo 12.050 passos." */
 export function barSummary(
-  metric: UiMetric,
+  metric: MetricType,
   period: UiPeriod,
   mean: number,
   min: number,

@@ -3,12 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Skeleton } from './Layout';
 import { TrendBadge, trendSpoken, type TrendBadgeProps } from './TrendBadge';
-import type { UiMetric } from '../format';
-import type { BodyMetric } from '../health/types';
 import { colors, maxScale, metricColor, radius, space, type } from '../theme';
+import type { BodyMetric, MetricType } from '../domain/types';
 
 export type MetricCardProps = {
-  metric: UiMetric | BodyMetric;
+  metric: MetricType | BodyMetric;
   title: string;
   value: string | null;
   unit?: string;

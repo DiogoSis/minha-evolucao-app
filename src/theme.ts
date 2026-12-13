@@ -1,6 +1,6 @@
 // Design tokens (docs/ux-spec.md §1). Light theme only; contrasts were measured against these surfaces.
 import type { TextStyle } from 'react-native';
-import type { AnyMetric } from './format';
+import type { AnyMetric } from './domain/types';
 
 export const colors = {
   bg: '#f3f6f2',

@@ -1,6 +1,6 @@
+import { localDayKey, startOfLocalDay } from '../domain/dates.ts';
+import { type HealthSample, METRIC_UNITS, type StepsData } from '../domain/types.ts';
 // Pure conversion of Health Connect aggregates → HealthSample. No native imports (tested in Node).
-import { METRIC_UNITS } from './types.ts';
-import type { HealthSample, StepsData } from './types.ts';
 
 /** One bucket of aggregateGroupByPeriod('Steps', DAYS × 1). Times are zone-less LocalDateTime strings. */
 export type HcStepsDay = {
@@ -8,9 +8,6 @@ export type HcStepsDay = {
   startTime: string;
   endTime: string;
 };
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const localKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /**
  * Java LocalDateTime.toString() ("2026-10-16T00:00", "…T00:00:05", "…T00:00:05.123") in the device's zone.
@@ -38,11 +35,11 @@ export function stepsDayToSample(bucket: HcStepsDay): HealthSample | null {
   if (!origins.length || typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null;
   const start = parseLocalDateTime(bucket.startTime);
   if (!start) return null;
-  const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const midnight = startOfLocalDay(start);
   const end = parseLocalDateTime(bucket.endTime);
   const data: StepsData = { origins };
   return {
-    id: `hc:steps:${localKey(midnight)}`,
+    id: `hc:steps:${localDayKey(midnight)}`,
     type: 'steps',
     startAt: midnight.toISOString(),
     endAt: (end && end > midnight ? end : midnight).toISOString(),

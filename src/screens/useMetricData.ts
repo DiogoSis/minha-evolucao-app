@@ -1,11 +1,19 @@
 // Composes the data hooks with the pure helpers of src/health/view.ts and body.ts for one metric.
 import { useMemo } from 'react';
-import { dailySeries, movingAverage, type DailyPoint, type Period } from '../health/evolution';
-import { bodySeries } from '../health/body';
 import { useSamples } from '../health/useHealth';
-import { comparePrevious, completeDays, inPeriod, seriesChange, stats } from '../health/view';
-import type { BodyMetric, MetricType, Profile } from '../health/types';
-import type { UiPeriod } from '../format';
+import {
+  completeDays,
+  type DailyPoint,
+  dailySeries,
+  inPeriod,
+  movingAverage,
+  type Period,
+  seriesChange,
+  stats,
+} from '../domain/series';
+import { bodySeries } from '../domain/body';
+import { comparePrevious } from '../domain/comparison';
+import type { BodyMetric, MetricType, Profile, UiPeriod } from '../domain/types';
 
 /** Enough history for the "previous period" comparison of each UI period. */
 const widePeriod = (period: UiPeriod): Period =>

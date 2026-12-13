@@ -1,3 +1,4 @@
+import { BODY_METRICS, type MetricType } from '../domain/types';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -21,20 +22,7 @@ import {
   periodPhrase,
   valueParts,
 } from '../format';
-import {
-  ESTIMATE_DISCLAIMER,
-  MINOR_NOTICE,
-  healthyWeightRange,
-  isAdult,
-  missingFor,
-  missingText,
-  stepsToKm,
-  strideM,
-  type ProfileField,
-} from '../health/body';
-import type { BodyMetric } from '../health/types';
 import { useGoals, useInsights, useProfile, useSampleCounts, useSync } from '../health/useHealth';
-import { trendDirection, type GoalMetric } from '../health/view';
 import { openSettings, useAppNavigation } from '../navigation';
 import { usePeriod } from '../PeriodContext';
 import { colors, metricColor, space, type } from '../theme';
@@ -48,8 +36,18 @@ import {
   watchEmptyText,
 } from './shared';
 import { bodyData, useMetricData } from './useMetricData';
-
-const BODY_METRICS: BodyMetric[] = ['bmi', 'body_fat', 'lean_mass', 'bmr'];
+import {
+  ESTIMATE_DISCLAIMER,
+  healthyWeightRange,
+  isAdult,
+  MINOR_NOTICE,
+  missingFor,
+  missingText,
+  type ProfileField,
+  stepsToKm,
+  strideM,
+} from '../domain/body';
+import { trendDirection } from '../domain/comparison';
 
 /** IMC, % gordura, massa magra and TMB over the period, computed from the weight series + profile. */
 function CompositionCard({ weight }: { weight: ReturnType<typeof useMetricData> }) {
@@ -320,7 +318,7 @@ export function EvolutionScreen() {
                 <GoalProgressFor
                   key={goal.id}
                   goal={goal}
-                  onEdit={() => nav.navigate('GoalForm', { metric: goal.type as GoalMetric })}
+                  onEdit={() => nav.navigate('GoalForm', { metric: goal.type as MetricType })}
                 />
               ))
             )}

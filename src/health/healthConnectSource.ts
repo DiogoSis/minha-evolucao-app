@@ -9,9 +9,9 @@ import {
   SdkAvailabilityStatus,
   type Permission,
 } from 'react-native-health-connect';
-import type { HealthSample, MetricType } from './types';
 import { HealthSourceError, PERMISSION_DENIED_MESSAGE, type Availability, type HealthSource } from './source';
 import { stepsDayToSample } from './healthConnectMapping';
+import type { HealthSample, MetricType } from '../domain/types';
 
 type HcType = 'Steps';
 const RECORDS: { recordType: HcType; metric: MetricType }[] = [{ recordType: 'Steps', metric: 'steps' }];

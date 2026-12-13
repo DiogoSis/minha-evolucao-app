@@ -1,8 +1,9 @@
-// Pure export formats (tested in Node). Sharing lives in ./shareExport.ts.
+// Pure export formats (tested in Node). Writing the file and the share sheet live in the platform layer.
 import type { Connections, Goal, HealthSample, MetricType, Profile, SampleSource } from './types.ts';
-import { bodyValue } from './body.ts';
+import { bodyValue } from './body/index.ts';
+import { roundTo } from './math.ts';
 
-// Excel pt-BR: `;` separator and decimal comma (the BOM is added in shareExport.ts).
+// Excel pt-BR: `;` separator and decimal comma (the BOM is added when the file is written).
 export const CSV_COLUMNS = ['metrica', 'inicio', 'fim', 'valor', 'unidade', 'fonte', 'origem'] as const;
 /** Extra columns for weight rows when a profile with height is given (estimates computed at each weighing's date). */
 export const BODY_CSV_COLUMNS = ['imc', 'tmb_kcal_dia', 'gordura_pct', 'massa_magra_kg'] as const;
@@ -16,8 +17,7 @@ export function csvEscape(value: unknown): string {
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-const round = (value: number | null, digits: number) =>
-  value == null ? null : Math.round(value * 10 ** digits) / 10 ** digits;
+const round = (value: number | null, digits: number) => (value == null ? null : roundTo(value, digits));
 
 function bodyColumns(sample: HealthSample, profile: Profile): (number | null)[] {
   if (sample.type !== 'weight') return [null, null, null, null];

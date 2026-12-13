@@ -8,15 +8,14 @@ import { Button, LinkButton, type IconName } from '../components/Button';
 import { Card, ScreenHeader, SectionHeader, screenStyles, DemoBanner } from '../components/Layout';
 import { ProfileForm, draftAge, draftFromProfile, readDraft, type ProfileDraft } from '../components/ProfileForm';
 import { fmtDate, fmtDayMonth, fmtWeight, num, originLabel } from '../format';
-import { ageAt, bsaMosteller, idealWeightDevine, maxHrTanaka, missingFor, missingText, strideM } from '../health/body';
 import { shareBackup, shareCsv } from '../health/shareExport';
-import type { DeviceKind, MetricType, Profile } from '../health/types';
 import { useConnections, useDailySummary, useGoals, useProfile, useSampleCounts, useSync } from '../health/useHealth';
-import type { GoalMetric } from '../health/view';
 import { useAppNavigation, type SettingsSection, type TabParams } from '../navigation';
 import { isDemo } from '../runtime';
 import { colors, space, touch, type } from '../theme';
 import { DEVICE_LABELS, formatterFor, TYPE_LABELS } from './shared';
+import { ageAt, bsaMosteller, idealWeightDevine, maxHrTanaka, missingFor, missingText, strideM } from '../domain/body';
+import type { DeviceKind, MetricType, Profile } from '../domain/types';
 
 const HEALTH_CONNECT_STORE = 'market://details?id=com.google.android.apps.healthdata';
 const EXPORT_TYPES: MetricType[] = ['weight', 'steps'];
@@ -436,7 +435,7 @@ export function SettingsScreen({ route }: BottomTabScreenProps<TabParams, 'Setti
                 accessibilityRole="button"
                 accessibilityLabel={`${text}. Editar meta`}
                 style={styles.row}
-                onPress={() => nav.navigate('GoalForm', { metric: goal.type as GoalMetric })}
+                onPress={() => nav.navigate('GoalForm', { metric: goal.type as MetricType })}
               >
                 <Text style={[type.body, { flex: 1, color: colors.ink }]}>{text}</Text>
                 <Ionicons name="chevron-forward" size={20} color={colors.inkMuted} />

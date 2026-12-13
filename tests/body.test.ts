@@ -29,8 +29,8 @@ import {
   strideM,
   validateBirthDate,
   validateHeight,
-} from '../src/health/body.ts';
-import { EMPTY_PROFILE, type Profile } from '../src/health/types.ts';
+} from '../src/domain/body/index.ts';
+import { EMPTY_PROFILE, type Profile } from '../src/domain/types.ts';
 
 const close = (actual: number | null, expected: number, eps = 1e-6) =>
   assert.ok(actual != null && Math.abs(actual - expected) < eps, `${actual} ≉ ${expected}`);

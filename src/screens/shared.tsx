@@ -1,16 +1,18 @@
 // Helpers shared by the screens: formatters, chart adapters, device visibility, watch (Health Connect) state and goal progress.
 import { useMemo } from 'react';
 import { GoalProgress } from '../components/GoalProgress';
-import { goalProgress, dailySeries, type DailyPoint } from '../health/evolution';
 import { useConnections, useSampleCounts, useSamples, useSync } from '../health/useHealth';
-import { METRIC_DEVICE, cardVisibility, completeDays, goalReachedAt, type CardVisibility } from '../health/view';
-import type { BodyMetric, DeviceKind, Goal, MetricType } from '../health/types';
-import { METRIC_LABELS, fmtValue, toDate, type UiMetric } from '../format';
+import { METRIC_LABELS, fmtValue } from '../format';
 import { isDemo } from '../runtime';
 import type { ChartPoint } from '../components/LineChart';
+import { goalProgress, goalReachedAt } from '../domain/goals';
+import { completeDays, type DailyPoint, dailySeries } from '../domain/series';
+import { type CardVisibility, cardVisibility, METRIC_DEVICE } from '../domain/devices';
+import type { BodyMetric, DeviceKind, Goal, MetricType } from '../domain/types';
+import { toDate } from '../domain/dates';
 
 /** Value formatter for charts and goals ("81,20 kg", "8.432 passos", "24,3"). */
-export const formatterFor = (metric: UiMetric | BodyMetric) => (v: number) => fmtValue(metric, v);
+export const formatterFor = (metric: MetricType | BodyMetric) => (v: number) => fmtValue(metric, v);
 export const toChart = (points: readonly DailyPoint[]): ChartPoint[] =>
   points.map(p => ({ t: toDate(p.date).getTime(), v: p.value }));
 
@@ -65,7 +67,7 @@ export function watchEmptyText(state: WatchState, fallback: string): string {
 
 /** GoalProgress fed with every sample since the goal started (steps: only finished days). */
 export function GoalProgressFor({ goal, onEdit }: { goal: Goal; onEdit?: () => void }) {
-  const metric = goal.type as UiMetric;
+  const metric = goal.type as MetricType;
   const { data } = useSamples(goal.type, { from: goal.startAt });
   const points = useMemo(
     () => (goal.type === 'steps' ? completeDays(dailySeries(data)) : dailySeries(data)),

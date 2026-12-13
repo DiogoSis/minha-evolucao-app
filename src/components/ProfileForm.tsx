@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Segmented } from './Segmented';
+import { colors, radius, space, touch, type } from '../theme';
 import {
   ageAt,
   formatBirthDate,
@@ -8,9 +9,8 @@ import {
   parseHeightCm,
   validateBirthDate,
   validateHeight,
-} from '../health/body';
-import type { Profile, Sex } from '../health/types';
-import { colors, radius, space, touch, type } from '../theme';
+} from '../domain/body';
+import type { Profile, Sex } from '../domain/types';
 
 /** What is being typed; turned into a Profile only on save. */
 export type ProfileDraft = { height: string; birth: string; sex: Sex | null };

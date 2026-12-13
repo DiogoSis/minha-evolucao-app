@@ -1,16 +1,16 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { fmtBmi, fmtWeight } from '../format';
+import { colors, radius, space, type } from '../theme';
 import {
   BMI_CATEGORIES,
   BMI_DISCLAIMER,
-  MINOR_NOTICE,
   BMI_SCALE,
   bmiCategory,
   bmiLabel,
   bmiScalePosition,
   healthyWeightRange,
-} from '../health/body';
-import { colors, radius, space, type } from '../theme';
+  MINOR_NOTICE,
+} from '../domain/body';
 
 /** Soft, ordered tints (never red/green): the position on the ruler carries the meaning, the text names it. */
 const BAND_COLORS = ['#d9e4f2', '#cfe3d9', '#efe5c9', '#f0d9c4', '#ead0c6', '#e2c3c6'];

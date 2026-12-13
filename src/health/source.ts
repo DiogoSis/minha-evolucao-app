@@ -1,4 +1,4 @@
-import type { HealthSample, MetricType, SampleSource } from './types.ts';
+import type { HealthSample, MetricType, SampleSource } from '../domain/types.ts';
 
 export type Availability =
   | { available: true }

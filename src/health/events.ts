@@ -1,4 +1,4 @@
-import type { DataTopic } from './types.ts';
+import type { DataTopic } from '../domain/types.ts';
 
 type Listener = (topics: ReadonlySet<DataTopic>) => void;
 const listeners = new Set<Listener>();

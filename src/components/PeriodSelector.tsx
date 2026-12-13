@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PERIOD_OPTIONS, type UiPeriod } from '../format';
+import { PERIOD_OPTIONS } from '../format';
 import { colors, radius, space, touch } from '../theme';
+import type { UiPeriod } from '../domain/types';
 
 export function PeriodSelector({ value, onChange }: { value: UiPeriod; onChange: (p: UiPeriod) => void }) {
   return (

@@ -2,21 +2,12 @@
 process.env.TZ = 'America/Sao_Paulo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  comparePeriods,
-  dailySeries,
-  dailySummary,
-  goalProgress,
-  milestones,
-  movingAverage,
-  periodRange,
-  stepsWeightObservations,
-  slope,
-  weighInStreak,
-  type DailyPoint,
-} from '../src/health/evolution.ts';
-import { csvEscape, samplesToCsv, buildBackup } from '../src/health/export.ts';
-import type { HealthSample, MetricType } from '../src/health/types.ts';
+import { comparePeriods } from '../src/domain/comparison.ts';
+import { type DailyPoint, dailySeries, movingAverage, periodRange, slope } from '../src/domain/series.ts';
+import { dailySummary, milestones, stepsWeightObservations, weighInStreak } from '../src/domain/insights.ts';
+import { goalProgress } from '../src/domain/goals.ts';
+import { buildBackup, csvEscape, samplesToCsv } from '../src/domain/export.ts';
+import type { HealthSample, MetricType } from '../src/domain/types.ts';
 
 const at = (date: string, time = '12:00') => new Date(`${date}T${time}:00-03:00`).toISOString();
 const day = (base: string, offset: number) => {

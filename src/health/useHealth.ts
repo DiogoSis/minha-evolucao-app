@@ -19,31 +19,31 @@ import {
   setSyncState,
   type SampleCount,
 } from '../storage';
+import { DAY_MS } from '../domain/dates';
 import { onDataChanged } from './events';
 import { healthSource } from './healthSource';
 import { PERMISSION_DENIED_MESSAGE, type Availability, type PermissionResult } from './source';
 import { syncHealth, type SyncResult } from './sync';
 import {
   dailySummary,
-  milestones,
-  periodRange,
-  stepsWeightObservations,
   type DailySummary,
   type Milestone,
+  milestones,
   type Observation,
-  type Period,
-} from './evolution';
-import { METRIC_DEVICE } from './view';
+  stepsWeightObservations,
+} from '../domain/insights';
+import { type Period, periodRange } from '../domain/series';
+import { METRIC_DEVICE } from '../domain/devices';
 import {
-  EMPTY_PROFILE,
   type Connections,
   type DataTopic,
   type DeviceKind,
+  EMPTY_PROFILE,
   type Goal,
   type HealthSample,
   type MetricType,
   type Profile,
-} from './types';
+} from '../domain/types';
 
 export type AsyncState<T> = { data: T; loading: boolean; error: string | null; reload: () => Promise<void> };
 
@@ -127,7 +127,7 @@ export function useProfile(): AsyncState<Profile> & { save: (p: Profile) => Prom
 export function useDailySummary(): AsyncState<DailySummary | null> {
   return useLiveQuery(
     async () => {
-      const from = new Date(Date.now() - 45 * 86_400_000);
+      const from = new Date(Date.now() - 45 * DAY_MS);
       const [weight, steps] = await Promise.all([listSamples('weight', from), listSamples('steps', from)]);
       return dailySummary({ weight, steps }, new Date());
     },
@@ -143,7 +143,7 @@ export function useInsights(): AsyncState<{ milestones: Milestone[]; observation
     async () => {
       const [weight, steps, goals] = await Promise.all([
         listSamples('weight'),
-        listSamples('steps', new Date(Date.now() - 180 * 86_400_000)),
+        listSamples('steps', new Date(Date.now() - 180 * DAY_MS)),
         listGoals('weight'),
       ]);
       return { milestones: milestones(weight, goals), observations: stepsWeightObservations(weight, steps) };

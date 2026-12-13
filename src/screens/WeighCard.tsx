@@ -6,9 +6,9 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { useScale } from '../useScale';
 import { isDemo } from '../runtime';
-import { canSave } from '../protocol';
 import { openStorage, saveWeighing } from '../storage';
 import { colors, maxScale, radius, space, type } from '../theme';
+import { canSave } from '../domain/scale/protocol';
 
 const weight = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

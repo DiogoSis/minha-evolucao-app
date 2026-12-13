@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseC0, canSave, mergeSample, type Sample } from '../src/protocol.ts';
+import { canSave, mergeSample, parseC0, type Sample } from '../src/domain/scale/protocol.ts';
 const bytes = () => Uint8Array.from(Buffer.from('C0351CD9138800002550E45270E3BA', 'hex'));
 test('reference packet matches 73.85 kg and device', () => {
   const result = parseC0(bytes())!;

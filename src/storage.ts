@@ -1,7 +1,5 @@
 import * as SQLite from 'expo-sqlite';
 import { isDemo } from './runtime';
-import type { Sample } from './protocol';
-import type { Connections, DataTopic, Goal, HealthSample, MetricType, Profile, SampleSource } from './health/types';
 import { emitDataChanged } from './health/events';
 import {
   countSamples,
@@ -19,6 +17,8 @@ import {
   writeConnections,
   writeProfile,
 } from './storageCore';
+import type { Sample } from './domain/scale/protocol';
+import type { Connections, DataTopic, Goal, HealthSample, MetricType, Profile, SampleSource } from './domain/types';
 
 export type { Measurement, SampleCount } from './storageCore';
 

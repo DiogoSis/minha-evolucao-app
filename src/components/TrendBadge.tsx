@@ -1,11 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { fmtDelta, spokenDelta, type UiMetric } from '../format';
+import { fmtDelta, spokenDelta } from '../format';
 import { colors, radius, space } from '../theme';
-import type { BodyMetric } from '../health/types';
-import type { Direction } from '../health/view';
+import type { BodyMetric, MetricType } from '../domain/types';
+import type { Direction } from '../domain/comparison';
 
 export type TrendBadgeProps = {
-  metric: UiMetric | BodyMetric;
+  metric: MetricType | BodyMetric;
   delta: number | null;
   direction: Direction;
   compareLabel: string;

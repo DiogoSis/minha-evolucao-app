@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { fmtShortDate, fmtWeekdayDate, num } from '../format';
-import { countScale } from '../health/view';
 import { chart, colors, radius, space } from '../theme';
+import { countScale } from '../domain/chartScale';
 
 export type Bar = { date: string; value: number };
 export type BarChartProps = {

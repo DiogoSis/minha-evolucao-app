@@ -1,14 +1,14 @@
-// Pure SQL + conversion layer. No Expo imports: tested with `node --test` against node:sqlite.
 import {
-  EMPTY_PROFILE,
   type Connections,
+  EMPTY_PROFILE,
   type Goal,
   type HealthSample,
   type MetricType,
   type Profile,
   type SampleSource,
-} from './health/types.ts';
-import type { Sample } from './protocol.ts';
+} from './domain/types.ts';
+import type { Sample } from './domain/scale/protocol.ts';
+// Pure SQL + conversion layer. No Expo imports: tested with `node --test` against node:sqlite.
 
 export type Measurement = Sample & { id: string };
 export type SqlParam = string | number | null;

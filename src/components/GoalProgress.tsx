@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinkButton } from './Button';
-import { KEEP_BAND, fmtDayMonth, fmtDelta, type UiMetric } from '../format';
-import type { Goal } from '../health/types';
+import { fmtDayMonth, fmtDelta } from '../format';
 import { colors, radius, space, type } from '../theme';
+import { KEEP_BAND } from '../domain/goals';
+import type { Goal, MetricType } from '../domain/types';
 
 export type GoalProgressProps = {
   goal: Goal;
@@ -31,7 +32,7 @@ export function GoalProgress({
   onEdit,
   achievedAt,
 }: GoalProgressProps) {
-  const metric = goal.type as UiMetric;
+  const metric = goal.type as MetricType;
   const title = `Meta de ${metricLabel.toLowerCase()}: ${formatValue(goal.target)}`;
   let lines: string[];
   let achieved = false;

@@ -6,13 +6,13 @@ import { EmptyState } from '../components/EmptyState';
 import { DemoBanner, ScreenHeader, screenStyles } from '../components/Layout';
 import { MetricCard } from '../components/MetricCard';
 import { fmtDate, fmtKm, fmtLongDate, fmtSteps, fmtTime, fmtWeight, valueParts } from '../format';
-import { stepsToKm, strideM } from '../health/body';
-import { dayKey } from '../health/evolution';
 import { useDailySummary, useGoals, useProfile, useSync } from '../health/useHealth';
 import { openSettings, useAppNavigation } from '../navigation';
 import { space, type } from '../theme';
 import { historyText, useVisibility, useWatchState, watchEmptyText } from './shared';
 import { useMetricData } from './useMetricData';
+import { stepsToKm, strideM } from '../domain/body';
+import { dayKey } from '../domain/dates';
 
 export function TodayScreen() {
   const nav = useAppNavigation();

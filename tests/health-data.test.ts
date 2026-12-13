@@ -5,8 +5,8 @@ import { parseLocalDateTime, stepsDayToSample } from '../src/health/healthConnec
 import { demoHealthSource, demoSamplesForDay, generateDemoSamples } from '../src/health/demoHealthSource.ts';
 import { syncHealth, syncWindowStart, type SyncStore } from '../src/health/sync.ts';
 import { HealthSourceError, type HealthSource } from '../src/health/source.ts';
-import { dailySeries, slope } from '../src/health/evolution.ts';
-import type { HealthSample, SampleSource } from '../src/health/types.ts';
+import { dailySeries, slope } from '../src/domain/series.ts';
+import type { HealthSample, SampleSource } from '../src/domain/types.ts';
 
 const SH = 'com.sec.android.app.shealth';
 const local = (y: number, m: number, d: number, h = 0, mi = 0) => new Date(y, m - 1, d, h, mi);

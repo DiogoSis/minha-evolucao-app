@@ -1,3 +1,13 @@
+import {
+  BODY_METRICS,
+  isBodyMetric,
+  type BodyMetric,
+  type HealthSample,
+  type MetricType,
+  type Profile,
+  type StepsData,
+  type UiPeriod,
+} from '../domain/types';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AccessibilityInfo, Alert, findNodeHandle, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,25 +31,8 @@ import {
   lineSummary,
   originLabel,
   periodPhrase,
-  type UiMetric,
-  type UiPeriod,
 } from '../format';
-import {
-  BMI_DISCLAIMER,
-  ESTIMATE_DISCLAIMER,
-  MINOR_NOTICE,
-  classifyBmi,
-  isAdult,
-  missingFor,
-  missingText,
-  stepsToKm,
-  strideM,
-  type ProfileField,
-} from '../health/body';
-import { comparePeriods, dayKey } from '../health/evolution';
-import type { BodyMetric, HealthSample, Profile, StepsData } from '../health/types';
 import { useGoals, useProfile, useSync } from '../health/useHealth';
-import { trendDirection, weeklyMeans, type GoalMetric } from '../health/view';
 import { openSettings, useAppNavigation, type ScreenMetric, type TabParams } from '../navigation';
 import { usePeriod } from '../PeriodContext';
 import { isDemo } from '../runtime';
@@ -48,11 +41,24 @@ import { colors, metricColor, space, type } from '../theme';
 import { formatterFor, GoalProgressFor, historyText, toChart, useVisibility, useWatchState } from './shared';
 import { bodyData, useMetricData } from './useMetricData';
 import { WeighCard } from './WeighCard';
+import {
+  BMI_DISCLAIMER,
+  classifyBmi,
+  ESTIMATE_DISCLAIMER,
+  isAdult,
+  MINOR_NOTICE,
+  missingFor,
+  missingText,
+  type ProfileField,
+  stepsToKm,
+  strideM,
+} from '../domain/body';
+import { comparePeriods, trendDirection } from '../domain/comparison';
+import { dayKey } from '../domain/dates';
+import { weeklyMeans } from '../domain/series';
 
 const PAGE = 50;
 const DELETABLE = new Set(['scale', 'manual', 'demo']);
-const BODY_METRICS: BodyMetric[] = ['bmi', 'body_fat', 'lean_mass', 'bmr'];
-const isBody = (m: ScreenMetric): m is BodyMetric => (BODY_METRICS as string[]).includes(m);
 
 function Summary({ values }: { values: { label: string; value: string }[] }) {
   return (
@@ -74,7 +80,7 @@ const stepsOrigins = (sample: HealthSample) => {
     : originLabel(sample.source, sample.origin);
 };
 
-function HistoryRow({ metric, sample, today }: { metric: UiMetric; sample: HealthSample; today: string }) {
+function HistoryRow({ metric, sample, today }: { metric: MetricType; sample: HealthSample; today: string }) {
   const steps = metric === 'steps';
   const day = dayKey(sample.startAt);
   const when = steps
@@ -222,10 +228,10 @@ export function MetricsScreen({ route }: BottomTabScreenProps<TabParams, 'Metric
   const profile = useProfile().data;
   const weightVis = useVisibility('weight');
   const stepsVis = useVisibility('steps');
-  const base: UiMetric = isBody(metric) ? 'weight' : metric;
+  const base: MetricType = isBodyMetric(metric) ? 'weight' : metric;
   const data = useMetricData(base, period, 'all');
   const { data: goals } = useGoals(base);
-  const goal = isBody(metric) ? undefined : goals[0];
+  const goal = isBodyMetric(metric) ? undefined : goals[0];
   const label = METRIC_LABELS[metric];
   const fmt = formatterFor(base);
   const today = dayKey(new Date());
@@ -375,7 +381,7 @@ export function MetricsScreen({ route }: BottomTabScreenProps<TabParams, 'Metric
         ) : null}
         <PeriodSelector value={period} onChange={setPeriod} />
 
-        {isBody(metric) ? (
+        {isBodyMetric(metric) ? (
           <BodyView metric={metric} weight={data} profile={profile} titleRef={chartTitle} />
         ) : (
           <>
@@ -505,12 +511,12 @@ export function MetricsScreen({ route }: BottomTabScreenProps<TabParams, 'Metric
 
             <SectionHeader title="Meta" />
             {goal ? (
-              <GoalProgressFor goal={goal} onEdit={() => nav.navigate('GoalForm', { metric: base as GoalMetric })} />
+              <GoalProgressFor goal={goal} onEdit={() => nav.navigate('GoalForm', { metric: base as MetricType })} />
             ) : (
               <View style={{ alignItems: 'flex-start' }}>
                 <LinkButton
                   title={`Definir meta para ${label.long.toLowerCase()}`}
-                  onPress={() => nav.navigate('GoalForm', { metric: base as GoalMetric })}
+                  onPress={() => nav.navigate('GoalForm', { metric: base as MetricType })}
                 />
               </View>
             )}

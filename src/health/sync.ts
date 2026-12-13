@@ -1,6 +1,7 @@
 // Incremental sync, pure apart from the injected store (tested in Node with fakes).
-import type { HealthSample, SampleSource } from './types.ts';
+import { DAY_MS } from '../domain/dates.ts';
 import type { HealthSource } from './source.ts';
+import type { HealthSample, SampleSource } from '../domain/types.ts';
 
 /** imported = rows inserted or changed (store.saveSamples upserts; today's step total grows during the day). */
 export type SyncResult = { imported: number; error?: string; syncedAt?: string; from?: string };
@@ -21,7 +22,7 @@ export const SYNC_OVERLAP_HOURS = 48;
 
 /** Start of the window to read: 90 days back the first time, otherwise the cursor minus the overlap. */
 export function syncWindowStart(lastSyncedAt: string | null, now: Date): Date {
-  const initial = new Date(now.getTime() - INITIAL_SYNC_DAYS * 86_400_000);
+  const initial = new Date(now.getTime() - INITIAL_SYNC_DAYS * DAY_MS);
   if (!lastSyncedAt) return initial;
   const cursor = Date.parse(lastSyncedAt);
   if (!Number.isFinite(cursor) || cursor > now.getTime()) return initial;

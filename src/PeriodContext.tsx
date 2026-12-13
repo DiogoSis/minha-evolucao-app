@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { UiPeriod } from './format';
+import type { UiPeriod } from './domain/types';
 
 const PeriodContext = createContext<{ period: UiPeriod; setPeriod: (p: UiPeriod) => void }>({
   period: '30d',

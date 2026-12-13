@@ -1,9 +1,9 @@
 import { Text, View } from 'react-native';
 import { LinkButton } from './Button';
 import { fmtBmi } from '../format';
-import { MINOR_NOTICE, classifyBmi, missingText } from '../health/body';
-import type { Profile } from '../health/types';
 import { space, type } from '../theme';
+import { classifyBmi, MINOR_NOTICE, missingText } from '../domain/body';
+import type { Profile } from '../domain/types';
 
 /** "IMC 24,3 · Peso normal" for one weight. Without height: a short notice and a link to the profile. */
 export function BmiLine({

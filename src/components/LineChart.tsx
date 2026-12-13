@@ -1,14 +1,15 @@
+import { DAY_MS } from '../domain/dates';
 import { useState } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
-import { fmtMonthYear, fmtShortDate, num, type UiMetric } from '../format';
-import type { BodyMetric } from '../health/types';
-import { lineScale } from '../health/view';
+import { fmtMonthYear, fmtShortDate, num } from '../format';
 import { chart, colors, metricColor, radius, space } from '../theme';
+import type { BodyMetric, MetricType } from '../domain/types';
+import { lineScale } from '../domain/chartScale';
 
 export type ChartPoint = { t: number; v: number };
 export type LineChartProps = {
-  metric: UiMetric | BodyMetric;
+  metric: MetricType | BodyMetric;
   points: ChartPoint[];
   movingAvg?: ChartPoint[];
   goal?: number;
@@ -47,7 +48,7 @@ export function LineChart({
     plotH = height - TOP - BOTTOM;
   const x = (t: number) => LEFT + ((t - t0) / (t1 - t0 || 1)) * plotW;
   const y = (v: number) => TOP + (1 - (v - scale.min) / (scale.max - scale.min || 1)) * plotH;
-  const longSpan = t1 - t0 > 365 * 86_400_000;
+  const longSpan = t1 - t0 > 365 * DAY_MS;
   const dateLabel = (t: number) => (longSpan ? fmtMonthYear(t) : fmtShortDate(t));
   const step = scale.ticks.length > 1 ? scale.ticks[1] - scale.ticks[0] : 1;
   const tick = (v: number) => num(v, Number.isInteger(step) ? 0 : step < 0.1 ? 2 : 1);

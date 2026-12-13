@@ -6,9 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, LinkButton, type IconName } from '../components/Button';
 import { DemoBanner, ScreenHeader, screenStyles } from '../components/Layout';
 import { ProfileForm, draftIsEmpty, readDraft, type ProfileDraft } from '../components/ProfileForm';
-import type { Connections } from '../health/types';
 import { useConnections, useProfile, useSync } from '../health/useHealth';
 import { colors, radius, space, touch, type } from '../theme';
+import type { Connections } from '../domain/types';
 
 type Choice = 'scale' | 'watch' | 'both';
 const CHOICES: { value: Choice; icon: IconName; title: string; text: string }[] = [

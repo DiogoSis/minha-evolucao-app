@@ -20,25 +20,14 @@ import {
   spokenDelta,
   valueParts,
 } from '../src/format.ts';
-import {
-  cardVisibility,
-  comparePrevious,
-  completeDays,
-  countScale,
-  inPeriod,
-  lineScale,
-  METRIC_DEVICE,
-  parseCount,
-  parseDecimal,
-  seriesChange,
-  stats,
-  trendDirection,
-  validateGoalTarget,
-  weeklyMeans,
-} from '../src/health/view.ts';
 import { countSamples, insertSamples, migrate } from '../src/storageCore.ts';
 import { memoryDb } from './helpers/sqlite.ts';
-import type { HealthSample, MetricType } from '../src/health/types.ts';
+import { cardVisibility, METRIC_DEVICE } from '../src/domain/devices.ts';
+import { comparePrevious, trendDirection } from '../src/domain/comparison.ts';
+import { completeDays, inPeriod, seriesChange, stats, weeklyMeans } from '../src/domain/series.ts';
+import { countScale, lineScale } from '../src/domain/chartScale.ts';
+import { parseCount, parseDecimal, validateGoalTarget } from '../src/domain/goals.ts';
+import type { HealthSample, MetricType } from '../src/domain/types.ts';
 
 const at = (date: string, time = '12:00') => new Date(`${date}T${time}:00-03:00`).toISOString();
 const day = (base: string, offset: number) => {
@@ -211,7 +200,7 @@ test('chart summaries read as sentences', async () => {
 });
 
 test('goal reached date', async () => {
-  const { goalReachedAt } = await import('../src/health/view.ts');
+  const { goalReachedAt } = await import('../src/domain/goals.ts');
   const goal = { id: 'g', type: 'weight' as const, target: 78, direction: 'down' as const, startAt: at('2026-10-01') };
   assert.equal(
     goalReachedAt(goal, [
