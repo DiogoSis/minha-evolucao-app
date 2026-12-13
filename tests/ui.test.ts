@@ -20,7 +20,8 @@ import {
   spokenDelta,
   valueParts,
 } from '../src/format.ts';
-import { countSamples, insertSamples, migrate } from '../src/storageCore.ts';
+import { migrate } from '../src/data/migrations.ts';
+import { countSamples, insertSamples } from '../src/data/repositories/samples.ts';
 import { memoryDb } from './helpers/sqlite.ts';
 import { cardVisibility, METRIC_DEVICE } from '../src/domain/devices.ts';
 import { comparePrevious, trendDirection } from '../src/domain/comparison.ts';

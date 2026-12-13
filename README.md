@@ -120,7 +120,7 @@ Faltando dado, a métrica some e aparece um aviso como "Informe altura e sexo em
 
 SQLite no celular (`pesagens.db`; `pesagens-demo.db` no Expo Go). Desinstalar o aplicativo apaga esses dados. Tabelas: `samples` (peso e passos), `goals`, `sync_state` (cursor por fonte) e `settings`.
 
-**Schema v2** (`PRAGMA user_version = 2`, em `src/storageCore.ts`), aplicado numa transação, nesta ordem:
+**Schema v2** (`PRAGMA user_version = 2`, em `src/data/migrations.ts`), aplicado numa transação, nesta ordem:
 
 1. `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`: chave/valor com JSON. Chaves: `connections` (`{ "scale": true, "watch": false }`) e `profile` (`{ "heightCm": 175, "birthDate": "1990-05-02", "sex": "male" }`, `sex` pode ser `null`).
 2. Inferir `connections` de quem atualiza (pesagem com `source='scale'` → balança; amostra ou cursor `health_connect` → relógio). Sem nenhum, não grava nada e o app mostra o onboarding.

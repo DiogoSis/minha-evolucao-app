@@ -18,9 +18,9 @@ import {
   saveSamples,
   setSyncState,
   type SampleCount,
-} from '../storage';
+} from '../data/store';
 import { DAY_MS } from '../domain/dates';
-import { onDataChanged } from './events';
+import { onDataChanged } from '../data/events';
 import { healthSource } from './healthSource';
 import { PERMISSION_DENIED_MESSAGE, type Availability, type PermissionResult } from './source';
 import { syncHealth, type SyncResult } from './sync';

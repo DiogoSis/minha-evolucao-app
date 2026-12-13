@@ -1,23 +1,19 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { migrate } from '../src/data/migrations.ts';
+import { upsertGoal, queryGoals } from '../src/data/repositories/goals.ts';
+import { insertSamples, querySamples } from '../src/data/repositories/samples.ts';
 import {
-  deleteSyncState,
-  insertSamples,
-  legacyRowToSample,
-  measurementToSample,
-  migrate,
-  queryGoals,
-  querySamples,
   readConnections,
   readProfile,
   readSetting,
-  upsertGoal,
   writeConnections,
   writeProfile,
   writeSetting,
-  type Measurement,
-} from '../src/storageCore.ts';
+} from '../src/data/repositories/settings.ts';
+import { deleteSyncState } from '../src/data/repositories/syncState.ts';
+import { legacyRowToSample, measurementToSample, type Measurement } from '../src/data/weighing.ts';
 import { memoryDb } from './helpers/sqlite.ts';
 import { EMPTY_PROFILE, type HealthSample } from '../src/domain/types.ts';
 

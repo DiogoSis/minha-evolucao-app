@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import type { SqlDb, SqlParam } from '../../src/storageCore.ts';
+import type { SqlDb, SqlParam } from '../../src/data/sql.ts';
 
 /** expo-sqlite-like async facade over node:sqlite, for testing the pure storage layer. */
 export function memoryDb(): SqlDb & { raw: DatabaseSync } {

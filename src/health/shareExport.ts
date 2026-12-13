@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { getConnections, getProfile, listAllSamples, listGoals, listSamples, listSyncStates } from '../storage';
+import { getConnections, getProfile, listAllSamples, listGoals, listSamples, listSyncStates } from '../data/store';
 import type { MetricType } from '../domain/types';
 import { backupFileName, backupToJson, buildBackup, csvFileName, samplesToCsv } from '../domain/export';
 

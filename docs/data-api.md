@@ -1,6 +1,6 @@
 # API de dados (para as telas)
 
-Tudo em `src/health/` e `src/storage.ts`. Os hooks recarregam sozinhos depois de qualquer gravação (`saveSamples`, `saveGoal`, `deleteSample`, `saveConnections`, `saveProfile`, sync…), por tópico (`'weight' | 'steps' | 'goals' | 'sync' | 'settings'`). Os textos de erro já vêm em pt-BR e podem ser mostrados direto.
+Tudo em `src/health/` e `src/data/store.ts`. Os hooks recarregam sozinhos depois de qualquer gravação (`saveSamples`, `saveGoal`, `deleteSample`, `saveConnections`, `saveProfile`, sync…), por tópico (`'weight' | 'steps' | 'goals' | 'sync' | 'settings'`). Os textos de erro já vêm em pt-BR e podem ser mostrados direto.
 
 Métricas armazenadas: só `weight` (balança) e `steps` (relógio, via Health Connect). Métricas corporais (`BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass'`) são **calculadas na leitura** a partir do peso + perfil e nunca gravadas.
 
@@ -146,7 +146,7 @@ Dependências de perfil: IMC e faixa saudável → altura; TMB → altura, idade
 
 `UiMetric = 'weight' | 'steps'`; `METRIC_LABELS` cobre `UiMetric | BodyMetric`. `fmtValue`, `valueParts` e `fmtDelta` aceitam os dois. `fmtSteps` (`8.432 passos`), `fmtKm` (`5,2 km`), `fmtBmi` (`24,3`), `fmtKcal` (`1.650 kcal/dia`), `fmtPercent` (`22,4 %`), `fmtWeight` (`81,20 kg`), `barSummary(...)` (texto acessível do gráfico de barras).
 
-## Armazenamento (`src/storage.ts`)
+## Armazenamento (`src/data/store.ts`)
 
 ```ts
 listSamples(type, from?, to?): Promise<HealthSample[]>   // limites inclusivos em startAt
@@ -158,7 +158,7 @@ getProfile(): Promise<Profile> · saveProfile(p)                         // emit
 openStorage() · saveWeighing(sample)                                    // balança: abre o banco; salva leitura estável (id = sessão)
 ```
 
-Por baixo (`src/storageCore.ts`): `SCHEMA_VERSION = 2`, `REMOVED_TYPES`, `readSetting<T>(db, key)`, `writeSetting(db, key, value)`, `readConnections`, `writeConnections`, `readProfile`, `writeProfile`, `deleteSyncState(db, source)`.
+Por baixo, SQL puro testado em Node: `src/data/migrations.ts` (`SCHEMA_VERSION = 2`, `REMOVED_TYPES`, `migrate`) e `src/data/repositories/{samples,goals,settings,syncState}.ts`: `readSetting<T>(db, key)`, `writeSetting(db, key, value)`, `readConnections`, `writeConnections`, `readProfile`, `writeProfile`, `deleteSyncState(db, source)`.
 
 Tabela `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`, valor em JSON. Chaves: `connections` e `profile`.
 

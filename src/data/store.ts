@@ -1,39 +1,53 @@
+// The app's database: opens expo-sqlite, runs the migrations, delegates to the repositories and announces
+// every write with emitDataChanged (hooks reload by topic). All SQL lives in ./repositories.
 import * as SQLite from 'expo-sqlite';
-import { isDemo } from './runtime';
-import { emitDataChanged } from './health/events';
+import type { Sample } from '../domain/scale/protocol';
+import type { Connections, Goal, HealthSample, MetricType, Profile, SampleSource } from '../domain/types';
+import { isDemo } from '../runtime';
+import { emitDataChanged } from './events';
+import { migrate } from './migrations';
+import { deleteGoalById, queryGoals, upsertGoal } from './repositories/goals';
 import {
   countSamples,
-  deleteSyncState,
+  deleteDemoData,
+  deleteSampleById,
   insertSamples,
-  measurementToSample,
-  migrate,
   queryAllSamples,
-  queryGoals,
   querySamples,
-  readConnections,
-  readProfile,
-  toIso,
-  upsertGoal,
-  writeConnections,
-  writeProfile,
-} from './storageCore';
-import type { Sample } from './domain/scale/protocol';
-import type { Connections, DataTopic, Goal, HealthSample, MetricType, Profile, SampleSource } from './domain/types';
+  type SampleCount,
+} from './repositories/samples';
+import { readConnections, readProfile, writeConnections, writeProfile } from './repositories/settings';
+import {
+  deleteSyncState,
+  querySyncStates,
+  readSyncState,
+  writeSyncState,
+  type SyncCursor,
+} from './repositories/syncState';
+import { weighingToSample } from './weighing';
 
-export type { Measurement, SampleCount } from './storageCore';
+export type { SampleCount } from './repositories/samples';
+export type { SyncCursor } from './repositories/syncState';
+
+const DB_NAME = isDemo ? 'pesagens-demo.db' : 'pesagens.db';
 
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
-async function db() {
-  if (!database)
-    database = (async () => {
-      const connection = await SQLite.openDatabaseAsync(isDemo ? 'pesagens-demo.db' : 'pesagens.db');
-      await migrate(connection);
-      return connection;
-    })().catch(error => {
-      database = undefined;
-      throw error;
-    });
+/** Opens and migrates once; a failed open is retried on the next call. */
+function db(): Promise<SQLite.SQLiteDatabase> {
+  database ??= (async () => {
+    const connection = await SQLite.openDatabaseAsync(DB_NAME);
+    await migrate(connection);
+    return connection;
+  })().catch(error => {
+    database = undefined;
+    throw error;
+  });
   return database;
+}
+
+/** Opens (and migrates) the database. Rejects when it cannot be opened. */
+export async function openStorage(): Promise<void> {
+  await db();
 }
 
 // ---- Samples -------------------------------------------------------------
@@ -49,32 +63,30 @@ export async function listAllSamples(): Promise<HealthSample[]> {
 }
 
 /** Sample counts per (type, source) with the newest record of each — for Ajustes and Exportar. */
-export async function sampleCounts() {
+export async function sampleCounts(): Promise<SampleCount[]> {
   return countSamples(await db());
 }
 
 /** Upsert by id: re-saving never duplicates; a changed value (today's steps) updates the row. Returns how many were new or changed. */
 export async function saveSamples(samples: readonly HealthSample[]): Promise<number> {
   const changed = await insertSamples(await db(), samples);
-  if (changed) emitDataChanged([...new Set(samples.map(sample => sample.type))]);
+  if (changed) emitDataChanged(new Set(samples.map(sample => sample.type)));
   return changed;
 }
 
 export async function deleteSample(id: string): Promise<void> {
-  const connection = await db();
-  const row = await connection.getFirstAsync<{ type: MetricType }>('SELECT type FROM samples WHERE id = ?', id);
-  await connection.runAsync('DELETE FROM samples WHERE id = ?', id);
-  if (row) emitDataChanged([row.type]);
+  const type = await deleteSampleById(await db(), id);
+  if (type) emitDataChanged([type]);
+}
+
+/** Saves a stable scale reading as a weight sample (id = capture session, so re-saving never duplicates). */
+export async function saveWeighing(sample: Sample): Promise<void> {
+  await saveSamples([weighingToSample(sample)]);
 }
 
 /** Removes everything with source 'demo' (and its sync cursor). Real scale and Health Connect data are untouched. */
 export async function clearDemoData(): Promise<number> {
-  const connection = await db();
-  let removed = 0;
-  await connection.withTransactionAsync(async () => {
-    removed = (await connection.runAsync("DELETE FROM samples WHERE source = 'demo'")).changes;
-    await connection.runAsync("DELETE FROM sync_state WHERE source = 'demo'");
-  });
+  const removed = await deleteDemoData(await db());
   emitDataChanged(['weight', 'steps', 'sync']);
   return removed;
 }
@@ -92,31 +104,23 @@ export async function saveGoal(goal: Goal): Promise<void> {
 }
 
 export async function deleteGoal(id: string): Promise<void> {
-  await (await db()).runAsync('DELETE FROM goals WHERE id = ?', id);
+  await deleteGoalById(await db(), id);
   emitDataChanged(['goals']);
 }
 
 // ---- Sync state ----------------------------------------------------------
 
 export async function getSyncState(source: SampleSource): Promise<string | null> {
-  const row = await (
-    await db()
-  ).getFirstAsync<{ last_synced_at: string }>('SELECT last_synced_at FROM sync_state WHERE source = ?', source);
-  return row?.last_synced_at ?? null;
+  return readSyncState(await db(), source);
 }
 
 export async function setSyncState(source: SampleSource, lastSyncedAt: Date | string): Promise<void> {
-  await (
-    await db()
-  ).runAsync('INSERT OR REPLACE INTO sync_state (source, last_synced_at) VALUES (?, ?)', source, toIso(lastSyncedAt));
-  emitDataChanged(['sync'] satisfies DataTopic[]);
+  await writeSyncState(await db(), source, lastSyncedAt);
+  emitDataChanged(['sync']);
 }
 
-export async function listSyncStates(): Promise<{ source: SampleSource; lastSyncedAt: string }[]> {
-  const rows = await (
-    await db()
-  ).getAllAsync<{ source: SampleSource; last_synced_at: string }>('SELECT source, last_synced_at FROM sync_state');
-  return rows.map(row => ({ source: row.source, lastSyncedAt: row.last_synced_at }));
+export async function listSyncStates(): Promise<SyncCursor[]> {
+  return querySyncStates(await db());
 }
 
 /** Forgets the cursor of a source, so the next sync backfills again. */
@@ -144,16 +148,4 @@ export async function getProfile(): Promise<Profile> {
 export async function saveProfile(profile: Profile): Promise<void> {
   await writeProfile(await db(), profile);
   emitDataChanged(['settings']);
-}
-
-// ---- Scale -------------------------------------------------------------
-
-/** Opens (and migrates) the database. Rejects when it cannot be opened. */
-export async function openStorage(): Promise<void> {
-  await db();
-}
-
-/** Saves a stable scale reading as a weight sample (id = capture session, so re-saving never duplicates). */
-export async function saveWeighing(sample: Sample): Promise<void> {
-  await saveSamples([measurementToSample({ ...sample, id: sample.sessionId })]);
 }

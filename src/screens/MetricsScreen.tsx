@@ -36,7 +36,7 @@ import { useGoals, useProfile, useSync } from '../health/useHealth';
 import { openSettings, useAppNavigation, type ScreenMetric, type TabParams } from '../navigation';
 import { usePeriod } from '../PeriodContext';
 import { isDemo } from '../runtime';
-import { deleteSample } from '../storage';
+import { deleteSample } from '../data/store';
 import { colors, metricColor, space, type } from '../theme';
 import { formatterFor, GoalProgressFor, historyText, toChart, useVisibility, useWatchState } from './shared';
 import { bodyData, useMetricData } from './useMetricData';
