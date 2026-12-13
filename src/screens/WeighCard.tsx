@@ -22,46 +22,132 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
   const [details, setDetails] = useState(false);
   const savingLock = useRef(false);
   const refresh = async () => {
-    try { await listMeasurements(); setReady(true); setDbError(''); }
-    catch { setReady(false); setDbError('Não foi possível abrir o histórico. Tente novamente.'); }
+    try {
+      await listMeasurements();
+      setReady(true);
+      setDbError('');
+    } catch {
+      setReady(false);
+      setDbError('Não foi possível abrir o histórico. Tente novamente.');
+    }
   };
-  useEffect(() => { void refresh(); const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const save = async () => {
     if (savingLock.current || !ready || !canSave(scale.sample, scale.sessionId)) return;
-    savingLock.current = true; setSaving(true);
+    savingLock.current = true;
+    setSaving(true);
     const captured = scale.sample;
     scale.stop('Salvando pesagem…');
     // saveMeasurement announces the change, so Hoje and Evolução refresh by themselves.
-    try { await saveMeasurement(captured); await refresh(); scale.stop('Pesagem salva. Seu histórico está atualizado.'); }
-    catch { Alert.alert('Não foi possível salvar', 'Inicie uma nova captura e tente novamente.'); scale.stop(); }
-    finally { savingLock.current = false; setSaving(false); }
+    try {
+      await saveMeasurement(captured);
+      await refresh();
+      scale.stop('Pesagem salva. Seu histórico está atualizado.');
+    } catch {
+      Alert.alert('Não foi possível salvar', 'Inicie uma nova captura e tente novamente.');
+      scale.stop();
+    } finally {
+      savingLock.current = false;
+      setSaving(false);
+    }
   };
   const fresh = scale.sample && (scale.sample.stable || now - Date.parse(scale.sample.receivedAt) <= 8000);
   const shown = fresh && scale.sample ? weight(scale.sample.weightKg) : null;
-  return <View style={styles.card}>
-    <Text ref={ref} accessibilityRole="header" style={type.label}>{isDemo ? 'PESAGEM SIMULADA' : scale.sessionId ? 'CAPTURA EM ANDAMENTO' : 'BALANÇA YODA1'}</Text>
-    <View accessible accessibilityLabel={shown ? `Peso atual ${shown} quilos` : 'Sem leitura'} style={styles.weightRow}>
-      <Text maxFontSizeMultiplier={maxScale.hero} style={type.hero}>{shown ?? '—'}</Text><Text style={styles.unit}>kg</Text>
+  return (
+    <View style={styles.card}>
+      <Text ref={ref} accessibilityRole="header" style={type.label}>
+        {isDemo ? 'PESAGEM SIMULADA' : scale.sessionId ? 'CAPTURA EM ANDAMENTO' : 'BALANÇA YODA1'}
+      </Text>
+      <View
+        accessible
+        accessibilityLabel={shown ? `Peso atual ${shown} quilos` : 'Sem leitura'}
+        style={styles.weightRow}
+      >
+        <Text maxFontSizeMultiplier={maxScale.hero} style={type.hero}>
+          {shown ?? '—'}
+        </Text>
+        <Text style={styles.unit}>kg</Text>
+      </View>
+      <Text accessibilityLiveRegion="polite" style={styles.message}>
+        {scale.sample && !fresh ? 'Leitura expirada. Aguarde um novo sinal da balança.' : scale.message}
+      </Text>
+      <Button
+        title={saving ? 'Salvando…' : 'Salvar pesagem'}
+        onPress={() => void save()}
+        disabled={saving || !ready || !canSave(scale.sample, scale.sessionId)}
+      />
+      <Button
+        secondary
+        title={
+          scale.busy
+            ? 'Preparando…'
+            : scale.sessionId
+              ? isDemo
+                ? 'Parar simulação'
+                : 'Parar captura'
+              : isDemo
+                ? 'Simular pesagem'
+                : 'Iniciar captura'
+        }
+        disabled={scale.busy || saving}
+        onPress={() => (scale.sessionId ? scale.stop() : void scale.start())}
+      />
+      {dbError ? (
+        <View>
+          <Text accessibilityLiveRegion="polite" style={[styles.message, { marginTop: space.lg }]}>
+            {dbError}
+          </Text>
+          <Button secondary title="Tentar novamente" onPress={() => void refresh()} />
+        </View>
+      ) : null}
+      {scale.sample ? (
+        <View style={styles.diagnostic}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: details }}
+            onPress={() => setDetails(open => !open)}
+            hitSlop={12}
+            style={styles.toggle}
+          >
+            <Text style={styles.toggleText}>{details ? 'Ocultar detalhes técnicos' : 'Detalhes técnicos'}</Text>
+          </Pressable>
+          {details ? (
+            <>
+              <Text style={type.label}>{isDemo ? 'PACOTE DE EXEMPLO' : 'ÚLTIMO PACOTE RECEBIDO'}</Text>
+              <Text selectable style={[type.mono, { marginTop: space.sm }]}>
+                {scale.sample.rawHex}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
     </View>
-    <Text accessibilityLiveRegion="polite" style={styles.message}>{scale.sample && !fresh ? 'Leitura expirada. Aguarde um novo sinal da balança.' : scale.message}</Text>
-    <Button title={saving ? 'Salvando…' : 'Salvar pesagem'} onPress={() => void save()} disabled={saving || !ready || !canSave(scale.sample, scale.sessionId)} />
-    <Button secondary title={scale.busy ? 'Preparando…' : scale.sessionId ? (isDemo ? 'Parar simulação' : 'Parar captura') : (isDemo ? 'Simular pesagem' : 'Iniciar captura')} disabled={scale.busy || saving}
-      onPress={() => scale.sessionId ? scale.stop() : void scale.start()} />
-    {dbError ? <View><Text accessibilityLiveRegion="polite" style={[styles.message, { marginTop: space.lg }]}>{dbError}</Text><Button secondary title="Tentar novamente" onPress={() => void refresh()} /></View> : null}
-    {scale.sample ? <View style={styles.diagnostic}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(open => !open)} hitSlop={12} style={styles.toggle}>
-        <Text style={styles.toggleText}>{details ? 'Ocultar detalhes técnicos' : 'Detalhes técnicos'}</Text>
-      </Pressable>
-      {details ? <><Text style={type.label}>{isDemo ? 'PACOTE DE EXEMPLO' : 'ÚLTIMO PACOTE RECEBIDO'}</Text><Text selectable style={[type.mono, { marginTop: space.sm }]}>{scale.sample.rawHex}</Text></> : null}
-    </View> : null}
-  </View>;
+  );
 });
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl, marginTop: space.xl, borderWidth: 1, borderColor: colors.border },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.xl,
+    marginTop: space.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   weightRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginVertical: 20 },
   unit: { fontSize: 22, color: colors.inkMuted },
-  message: { ...type.body, color: colors.inkSecondary, fontSize: 14, lineHeight: 22, minHeight: 48, marginBottom: space.lg },
+  message: {
+    ...type.body,
+    color: colors.inkSecondary,
+    fontSize: 14,
+    lineHeight: 22,
+    minHeight: 48,
+    marginBottom: space.lg,
+  },
   diagnostic: { marginTop: space.lg },
   toggle: { minHeight: 40, justifyContent: 'center' },
   toggleText: { color: colors.primary, fontSize: 13, fontWeight: '700' },

@@ -4,19 +4,37 @@ import type { Sample } from './protocol';
 import type { Connections, DataTopic, Goal, HealthSample, MetricType, Profile, SampleSource } from './health/types';
 import { emitDataChanged } from './health/events';
 import {
-  countSamples, deleteSyncState, insertSamples, measurementToSample, migrate, queryAllSamples, queryGoals, querySamples,
-  readConnections, readProfile, sampleToMeasurement, toIso, upsertGoal, writeConnections, writeProfile, type Measurement,
+  countSamples,
+  deleteSyncState,
+  insertSamples,
+  measurementToSample,
+  migrate,
+  queryAllSamples,
+  queryGoals,
+  querySamples,
+  readConnections,
+  readProfile,
+  sampleToMeasurement,
+  toIso,
+  upsertGoal,
+  writeConnections,
+  writeProfile,
+  type Measurement,
 } from './storageCore';
 
 export type { Measurement, SampleCount } from './storageCore';
 
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
 async function db() {
-  if (!database) database = (async () => {
-    const connection = await SQLite.openDatabaseAsync(isDemo ? 'pesagens-demo.db' : 'pesagens.db');
-    await migrate(connection);
-    return connection;
-  })().catch(error => { database = undefined; throw error; });
+  if (!database)
+    database = (async () => {
+      const connection = await SQLite.openDatabaseAsync(isDemo ? 'pesagens-demo.db' : 'pesagens.db');
+      await migrate(connection);
+      return connection;
+    })().catch(error => {
+      database = undefined;
+      throw error;
+    });
   return database;
 }
 
@@ -83,17 +101,23 @@ export async function deleteGoal(id: string): Promise<void> {
 // ---- Sync state ----------------------------------------------------------
 
 export async function getSyncState(source: SampleSource): Promise<string | null> {
-  const row = await (await db()).getFirstAsync<{ last_synced_at: string }>('SELECT last_synced_at FROM sync_state WHERE source = ?', source);
+  const row = await (
+    await db()
+  ).getFirstAsync<{ last_synced_at: string }>('SELECT last_synced_at FROM sync_state WHERE source = ?', source);
   return row?.last_synced_at ?? null;
 }
 
 export async function setSyncState(source: SampleSource, lastSyncedAt: Date | string): Promise<void> {
-  await (await db()).runAsync('INSERT OR REPLACE INTO sync_state (source, last_synced_at) VALUES (?, ?)', source, toIso(lastSyncedAt));
+  await (
+    await db()
+  ).runAsync('INSERT OR REPLACE INTO sync_state (source, last_synced_at) VALUES (?, ?)', source, toIso(lastSyncedAt));
   emitDataChanged(['sync'] satisfies DataTopic[]);
 }
 
 export async function listSyncStates(): Promise<{ source: SampleSource; lastSyncedAt: string }[]> {
-  const rows = await (await db()).getAllAsync<{ source: SampleSource; last_synced_at: string }>('SELECT source, last_synced_at FROM sync_state');
+  const rows = await (
+    await db()
+  ).getAllAsync<{ source: SampleSource; last_synced_at: string }>('SELECT source, last_synced_at FROM sync_state');
   return rows.map(row => ({ source: row.source, lastSyncedAt: row.last_synced_at }));
 }
 
@@ -129,7 +153,10 @@ export async function saveProfile(profile: Profile): Promise<void> {
 /** Scale weighings (source 'scale' or 'demo'), newest first, in the legacy shape. */
 export async function listMeasurements(): Promise<Measurement[]> {
   const samples = await listSamples('weight');
-  return samples.filter(sample => sample.source === 'scale' || sample.source === 'demo').reverse().map(sampleToMeasurement);
+  return samples
+    .filter(sample => sample.source === 'scale' || sample.source === 'demo')
+    .reverse()
+    .map(sampleToMeasurement);
 }
 
 export async function saveMeasurement(sample: Sample): Promise<void> {

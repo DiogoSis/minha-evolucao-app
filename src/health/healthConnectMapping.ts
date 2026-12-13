@@ -3,7 +3,11 @@ import { METRIC_UNITS } from './types.ts';
 import type { HealthSample, StepsData } from './types.ts';
 
 /** One bucket of aggregateGroupByPeriod('Steps', DAYS × 1). Times are zone-less LocalDateTime strings. */
-export type HcStepsDay = { result: { COUNT_TOTAL?: number; dataOrigins?: string[] }; startTime: string; endTime: string };
+export type HcStepsDay = {
+  result: { COUNT_TOTAL?: number; dataOrigins?: string[] };
+  startTime: string;
+  endTime: string;
+};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const localKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -38,8 +42,14 @@ export function stepsDayToSample(bucket: HcStepsDay): HealthSample | null {
   const end = parseLocalDateTime(bucket.endTime);
   const data: StepsData = { origins };
   return {
-    id: `hc:steps:${localKey(midnight)}`, type: 'steps', startAt: midnight.toISOString(),
+    id: `hc:steps:${localKey(midnight)}`,
+    type: 'steps',
+    startAt: midnight.toISOString(),
     endAt: (end && end > midnight ? end : midnight).toISOString(),
-    value: Math.round(count), unit: METRIC_UNITS.steps, source: 'health_connect', origin: origins[0], data,
+    value: Math.round(count),
+    unit: METRIC_UNITS.steps,
+    source: 'health_connect',
+    origin: origins[0],
+    data,
   };
 }

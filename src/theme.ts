@@ -3,27 +3,63 @@ import type { TextStyle } from 'react-native';
 import type { AnyMetric } from './format';
 
 export const colors = {
-  bg: '#f3f6f2', surface: '#ffffff', surfaceMuted: '#edf3ec', border: '#e0e8df', divider: '#dde6dc',
-  ink: '#183e38', inkSecondary: '#526d61', inkMuted: '#5f716a', label: '#60796e', eyebrow: '#55776d',
-  primary: '#205e4b', onPrimary: '#ffffff',
-  towardBg: '#e3efe8', towardInk: '#205e4b', neutralBg: '#edf3ec', neutralInk: '#5f716a',
-  demoBg: '#fff0cd', demoInk: '#73551c', demoTag: '#8b6b2d', danger: '#8a5148',
+  bg: '#f3f6f2',
+  surface: '#ffffff',
+  surfaceMuted: '#edf3ec',
+  border: '#e0e8df',
+  divider: '#dde6dc',
+  ink: '#183e38',
+  inkSecondary: '#526d61',
+  inkMuted: '#5f716a',
+  label: '#60796e',
+  eyebrow: '#55776d',
+  primary: '#205e4b',
+  onPrimary: '#ffffff',
+  towardBg: '#e3efe8',
+  towardInk: '#205e4b',
+  neutralBg: '#edf3ec',
+  neutralInk: '#5f716a',
+  demoBg: '#fff0cd',
+  demoInk: '#73551c',
+  demoTag: '#8b6b2d',
+  danger: '#8a5148',
 } as const;
 
 export const series = {
-  weight: '#2a78d6', steps: '#eb6834', bmi: '#1baf7a', bodyFat: '#6250d6', leanMass: '#e87ba4', bmr: '#b7791f',
+  weight: '#2a78d6',
+  steps: '#eb6834',
+  bmi: '#1baf7a',
+  bodyFat: '#6250d6',
+  leanMass: '#e87ba4',
+  bmr: '#b7791f',
   /** Today's partial bar and the "disconnected" history tint. */
   partial: '#c3c2b7',
 } as const;
 
 /** Series color that follows each metric everywhere (card, chart, chip). */
 export const metricColor: Record<AnyMetric, string> = {
-  weight: series.weight, steps: series.steps, bmi: series.bmi, body_fat: series.bodyFat, lean_mass: series.leanMass, bmr: series.bmr,
+  weight: series.weight,
+  steps: series.steps,
+  bmi: series.bmi,
+  body_fat: series.bodyFat,
+  lean_mass: series.leanMass,
+  bmr: series.bmr,
 };
 
 export const chart = {
-  grid: '#e3eae2', baseline: '#c9d4cb', axisText: colors.inkMuted, axisSize: 11, goal: colors.inkMuted, goalWidth: 1.5,
-  goalDash: '6,4', lineWidth: 2, pointRadius: 4, rawOpacity: 0.35, barRadius: 4, barGap: 2, scrub: colors.ink,
+  grid: '#e3eae2',
+  baseline: '#c9d4cb',
+  axisText: colors.inkMuted,
+  axisSize: 11,
+  goal: colors.inkMuted,
+  goalWidth: 1.5,
+  goalDash: '6,4',
+  lineWidth: 2,
+  pointRadius: 4,
+  rawOpacity: 0.35,
+  barRadius: 4,
+  barGap: 2,
+  scrub: colors.ink,
 } as const;
 
 export const type = {

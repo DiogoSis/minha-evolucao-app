@@ -5,7 +5,8 @@ import type { MetricType } from './types';
 import { backupFileName, backupToJson, buildBackup, csvFileName, samplesToCsv } from './export';
 
 async function share(name: string, content: string, mimeType: string, dialogTitle: string): Promise<void> {
-  if (!(await Sharing.isAvailableAsync())) throw new Error('O compartilhamento de arquivos não está disponível neste aparelho.');
+  if (!(await Sharing.isAvailableAsync()))
+    throw new Error('O compartilhamento de arquivos não está disponível neste aparelho.');
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
@@ -21,6 +22,17 @@ export async function shareCsv(type?: MetricType): Promise<void> {
 
 /** Full JSON backup: samples (with raw scale data), goals, sync cursors, connections and profile. */
 export async function shareBackup(): Promise<void> {
-  const [samples, goals, syncState, connections, profile] = await Promise.all([listAllSamples(), listGoals(), listSyncStates(), getConnections(), getProfile()]);
-  await share(backupFileName(), backupToJson(buildBackup({ samples, goals, syncState, connections, profile })), 'application/json', 'Salvar backup');
+  const [samples, goals, syncState, connections, profile] = await Promise.all([
+    listAllSamples(),
+    listGoals(),
+    listSyncStates(),
+    getConnections(),
+    getProfile(),
+  ]);
+  await share(
+    backupFileName(),
+    backupToJson(buildBackup({ samples, goals, syncState, connections, profile })),
+    'application/json',
+    'Salvar backup',
+  );
 }

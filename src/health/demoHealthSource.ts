@@ -8,7 +8,10 @@ const DEMO_METRICS: MetricType[] = ['weight', 'steps'];
 
 function hash(text: string): number {
   let h = 2166136261;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
   return h >>> 0;
 }
 /** mulberry32 PRNG seeded per (day, salt). */
@@ -24,9 +27,11 @@ function rng(day: string, salt: string): () => number {
 const pad = (n: number) => String(n).padStart(2, '0');
 const localKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const round = (n: number, step: number) => Math.round(n / step) * step;
-const at = (day: Date, hours: number, minutes = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+const at = (day: Date, hours: number, minutes = 0) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
 /** Days since 2026-07-01 (UTC calendar), used for the slow weight trend. */
-const trendDay = (d: Date) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 6, 1)) / DAY);
+const trendDay = (d: Date) =>
+  Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 6, 1)) / DAY);
 
 /** Full-day step total, or null for a day without data (~15%, e.g. watch left on the charger). */
 function stepsFor(day: Date): number | null {
@@ -46,8 +51,15 @@ export function demoSamplesForDay(day: Date, now: Date = new Date()): HealthSamp
   const key = localKey(day);
   const out: HealthSample[] = [];
   const sample = (type: MetricType, start: Date, end: Date, value: number, data?: unknown): HealthSample => ({
-    id: `demo:${type}:${key}`, type, startAt: start.toISOString(), endAt: end.toISOString(),
-    value, unit: METRIC_UNITS[type], source: 'demo', origin: 'demo', ...(data === undefined ? {} : { data }),
+    id: `demo:${type}:${key}`,
+    type,
+    startAt: start.toISOString(),
+    endAt: end.toISOString(),
+    value,
+    unit: METRIC_UNITS[type],
+    source: 'demo',
+    origin: 'demo',
+    ...(data === undefined ? {} : { data }),
   });
 
   const weighs = rng(key, 'weight');
@@ -59,7 +71,8 @@ export function demoSamplesForDay(day: Date, now: Date = new Date()): HealthSamp
   }
 
   const total = stepsFor(day);
-  const midnight = at(day, 0), next = at(new Date(midnight.getTime() + DAY * 1.5), 0);
+  const midnight = at(day, 0),
+    next = at(new Date(midnight.getTime() + DAY * 1.5), 0);
   if (total !== null && now > midnight) {
     const end = now < next ? now : next;
     const fraction = (end.getTime() - midnight.getTime()) / (next.getTime() - midnight.getTime());
@@ -75,7 +88,8 @@ export function demoSamplesForDay(day: Date, now: Date = new Date()): HealthSamp
  */
 export function generateDemoSamples(from: Date, to: Date): HealthSample[] {
   const out: HealthSample[] = [];
-  const toMs = to.getTime(), fromMs = at(from, 0).getTime();
+  const toMs = to.getTime(),
+    fromMs = at(from, 0).getTime();
   for (let day = at(from, 0); day.getTime() <= toMs; day = at(new Date(day.getTime() + DAY * 1.5), 0)) {
     for (const s of demoSamplesForDay(day, to)) {
       const start = Date.parse(s.startAt);

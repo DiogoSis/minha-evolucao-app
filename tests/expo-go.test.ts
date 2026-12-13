@@ -13,7 +13,12 @@ function load(environment: string) {
   const demoHook = () => 'demo';
   const bluetoothHook = () => 'bluetooth';
   const loadModule = (id: string): unknown => {
-    if (id === 'expo-constants') return { __esModule: true, default: { executionEnvironment: environment }, ExecutionEnvironment: { StoreClient: 'storeClient' } };
+    if (id === 'expo-constants')
+      return {
+        __esModule: true,
+        default: { executionEnvironment: environment },
+        ExecutionEnvironment: { StoreClient: 'storeClient' },
+      };
     if (id === './useDemoScale') return { useDemoScale: demoHook };
     if (id === './useBleScale') {
       bluetoothLoads++;
@@ -23,8 +28,11 @@ function load(environment: string) {
     if (id !== './runtime' && id !== './useScale') return realRequire(id);
     if (modules.has(id)) return modules.get(id)!.exports;
     const source = readFileSync(new URL(`../src/${id.slice(2)}.ts`, import.meta.url), 'utf8');
-    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } });
-    const module = { exports: {} }; modules.set(id, module);
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+    });
+    const module = { exports: {} };
+    modules.set(id, module);
     runInNewContext(outputText, { require: loadModule, module, exports: module.exports });
     return module.exports;
   };

@@ -48,41 +48,85 @@ export function OnboardingScreen() {
     if (chosen.watch) void sync.connectWatch().catch(() => {});
   };
 
-  return <SafeAreaView edges={['top', 'bottom']} style={screenStyles.root}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={screenStyles.content}>
-      {step === 'devices' ? <>
-        <ScreenHeader eyebrow="BEM-VINDO" title="O que você vai usar?" subtitle="Escolha de onde vêm seus dados. Dá para mudar quando quiser em Ajustes, sem perder nada." />
-        <DemoBanner />
-        <View accessibilityRole="radiogroup" accessibilityLabel="Aparelhos" style={{ marginTop: space.xl, gap: space.md }}>
-          {CHOICES.map(c => {
-            const selected = choice === c.value;
-            return <Pressable key={c.value} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${c.title}. ${c.text}`}
-              onPress={() => setChoice(c.value)} style={[styles.option, selected && styles.optionActive]}>
-              <Ionicons name={c.icon} size={26} color={selected ? colors.primary : colors.ink} />
-              <View style={{ flex: 1 }}>
-                <Text style={type.h3}>{c.title}</Text>
-                <Text style={[type.small, { marginTop: 2 }]}>{c.text}</Text>
-              </View>
-              <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? colors.primary : colors.inkMuted} />
-            </Pressable>;
-          })}
-        </View>
-        <Button title="Continuar" disabled={!choice} onPress={() => setStep('profile')} />
-      </> : <>
-        <ScreenHeader eyebrow="OPCIONAL" title="Seu perfil" subtitle="Com altura, idade e sexo o app mostra IMC, faixa de peso saudável, estimativas de composição e a distância dos passos." />
-        <ProfileForm value={draft} onChange={setDraft} showErrors={tried} />
-        <Button title={saving ? 'Salvando…' : 'Começar'} disabled={saving} onPress={() => void start(true)} />
-        <View style={styles.links}>
-          <LinkButton title="Voltar" onPress={() => setStep('devices')} />
-          <LinkButton title="Pular" accessibilityLabel="Pular o perfil e começar" onPress={() => void start(false)} />
-        </View>
-      </>}
-    </ScrollView>
-  </SafeAreaView>;
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={screenStyles.root}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={screenStyles.content}>
+        {step === 'devices' ? (
+          <>
+            <ScreenHeader
+              eyebrow="BEM-VINDO"
+              title="O que você vai usar?"
+              subtitle="Escolha de onde vêm seus dados. Dá para mudar quando quiser em Ajustes, sem perder nada."
+            />
+            <DemoBanner />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Aparelhos"
+              style={{ marginTop: space.xl, gap: space.md }}
+            >
+              {CHOICES.map(c => {
+                const selected = choice === c.value;
+                return (
+                  <Pressable
+                    key={c.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${c.title}. ${c.text}`}
+                    onPress={() => setChoice(c.value)}
+                    style={[styles.option, selected && styles.optionActive]}
+                  >
+                    <Ionicons name={c.icon} size={26} color={selected ? colors.primary : colors.ink} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={type.h3}>{c.title}</Text>
+                      <Text style={[type.small, { marginTop: 2 }]}>{c.text}</Text>
+                    </View>
+                    <Ionicons
+                      name={selected ? 'radio-button-on' : 'radio-button-off'}
+                      size={22}
+                      color={selected ? colors.primary : colors.inkMuted}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Button title="Continuar" disabled={!choice} onPress={() => setStep('profile')} />
+          </>
+        ) : (
+          <>
+            <ScreenHeader
+              eyebrow="OPCIONAL"
+              title="Seu perfil"
+              subtitle="Com altura, idade e sexo o app mostra IMC, faixa de peso saudável, estimativas de composição e a distância dos passos."
+            />
+            <ProfileForm value={draft} onChange={setDraft} showErrors={tried} />
+            <Button title={saving ? 'Salvando…' : 'Começar'} disabled={saving} onPress={() => void start(true)} />
+            <View style={styles.links}>
+              <LinkButton title="Voltar" onPress={() => setStep('devices')} />
+              <LinkButton
+                title="Pular"
+                accessibilityLabel="Pular o perfil e começar"
+                onPress={() => void start(false)}
+              />
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.min,
+    padding: space.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   optionActive: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.towardBg },
   links: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.lg },
 });

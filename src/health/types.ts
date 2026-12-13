@@ -3,9 +3,14 @@ export type SampleSource = 'scale' | 'health_connect' | 'demo' | 'manual';
 
 /** One reading of any metric. Instantaneous readings have startAt === endAt (ISO 8601). */
 export type HealthSample = {
-  id: string; type: MetricType; startAt: string; endAt: string;
+  id: string;
+  type: MetricType;
+  startAt: string;
+  endAt: string;
   /** weight: kg · steps: count for one local day (startAt = local midnight) */
-  value: number; unit: string; source: SampleSource;
+  value: number;
+  unit: string;
+  source: SampleSource;
   /** Package of the app that wrote the record to Health Connect, e.g. com.sec.android.app.shealth */
   origin?: string;
   /** weight: original scale Measurement (rawHex, parserVersion, impedanceRaw…) · steps: StepsData */
@@ -16,8 +21,12 @@ export type HealthSample = {
 export type StepsData = { origins: string[] };
 
 export type Goal = {
-  id: string; type: MetricType; target: number; direction: 'down' | 'up' | 'keep';
-  startAt: string; deadline?: string;
+  id: string;
+  type: MetricType;
+  target: number;
+  direction: 'down' | 'up' | 'keep';
+  startAt: string;
+  deadline?: string;
 };
 
 export const METRIC_UNITS: Record<MetricType, string> = { weight: 'kg', steps: 'passos' };

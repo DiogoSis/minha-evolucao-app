@@ -21,7 +21,11 @@ export type RootParams = {
   GoalForm: { metric?: GoalMetric } | undefined;
   Privacy: undefined;
 };
-export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;
+export type AppNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<TabParams>,
+  NativeStackNavigationProp<RootParams>
+>;
 export const useAppNavigation = () => useNavigation<AppNavigation>();
 /** Opens Ajustes scrolled to one section. */
-export const openSettings = (nav: AppNavigation, section: SettingsSection) => nav.navigate('Tabs', { screen: 'Settings', params: { section, request: Date.now() } });
+export const openSettings = (nav: AppNavigation, section: SettingsSection) =>
+  nav.navigate('Tabs', { screen: 'Settings', params: { section, request: Date.now() } });

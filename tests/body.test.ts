@@ -3,9 +3,32 @@ process.env.TZ = 'America/Sao_Paulo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ageAt, bmi, bmiCategory, bmiLabel, bmiScalePosition, bmrMifflin, bodyFatDeurenberg, bodySeries, bodyValue, bsaMosteller,
-  classifyBmi, formatBirthDate, healthyWeightRange, idealWeightDevine, isAdult, leanMassBoer, maskBirthDate, maxHrTanaka,
-  missingFor, missingText, parseBirthDate, parseHeightCm, stepsToKm, strideM, validateBirthDate, validateHeight,
+  ageAt,
+  bmi,
+  bmiCategory,
+  bmiLabel,
+  bmiScalePosition,
+  bmrMifflin,
+  bodyFatDeurenberg,
+  bodySeries,
+  bodyValue,
+  bsaMosteller,
+  classifyBmi,
+  formatBirthDate,
+  healthyWeightRange,
+  idealWeightDevine,
+  isAdult,
+  leanMassBoer,
+  maskBirthDate,
+  maxHrTanaka,
+  missingFor,
+  missingText,
+  parseBirthDate,
+  parseHeightCm,
+  stepsToKm,
+  strideM,
+  validateBirthDate,
+  validateHeight,
 } from '../src/health/body.ts';
 import { EMPTY_PROFILE, type Profile } from '../src/health/types.ts';
 
@@ -68,8 +91,19 @@ test('BMI value, WHO categories on half-open intervals and healthy range', () =>
   assert.equal(bmi(70, 175), 22.9);
   assert.equal(bmi(70, null), null);
   const cases: [number, string][] = [
-    [18.4, 'underweight'], [18.5, 'normal'], [24.9, 'normal'], [24.95, 'overweight'], [25, 'overweight'], [29.9, 'overweight'],
-    [30, 'obesity1'], [34.9, 'obesity1'], [35, 'obesity2'], [39.9, 'obesity2'], [40, 'obesity3'], [55, 'obesity3'], [12, 'underweight'],
+    [18.4, 'underweight'],
+    [18.5, 'normal'],
+    [24.9, 'normal'],
+    [24.95, 'overweight'],
+    [25, 'overweight'],
+    [29.9, 'overweight'],
+    [30, 'obesity1'],
+    [34.9, 'obesity1'],
+    [35, 'obesity2'],
+    [39.9, 'obesity2'],
+    [40, 'obesity3'],
+    [55, 'obesity3'],
+    [12, 'underweight'],
   ];
   for (const [v, c] of cases) assert.equal(bmiCategory(v), c, String(v));
   assert.equal(bmiLabel('obesity2'), 'Obesidade grau II');
@@ -102,20 +136,36 @@ test('formulas with known values (70 kg, 175 cm, 30 years)', () => {
 });
 
 test('derived series use the age at each date and need the right profile fields', () => {
-  const points = [{ date: '2026-10-16', value: 70 }, { date: '2026-10-17', value: 70 }];
-  assert.deepEqual(bodySeries(points, man, 'bmr'), [{ date: '2026-10-16', value: 1653.75 }, { date: '2026-10-17', value: 1648.75 }]);
-  assert.deepEqual(bodySeries(points, { ...man, sex: null, birthDate: null }, 'bmi').map(p => p.value), [22.9, 22.9]);
+  const points = [
+    { date: '2026-10-16', value: 70 },
+    { date: '2026-10-17', value: 70 },
+  ];
+  assert.deepEqual(bodySeries(points, man, 'bmr'), [
+    { date: '2026-10-16', value: 1653.75 },
+    { date: '2026-10-17', value: 1648.75 },
+  ]);
+  assert.deepEqual(
+    bodySeries(points, { ...man, sex: null, birthDate: null }, 'bmi').map(p => p.value),
+    [22.9, 22.9],
+  );
   assert.deepEqual(bodySeries(points, { ...man, sex: null }, 'bmr'), []);
   assert.deepEqual(bodySeries(points, { ...man, heightCm: null }, 'lean_mass'), []);
   close(bodyValue('lean_mass', 70, man, '2026-10-16'), 56.015);
   close(bodyValue('body_fat', 70, man, '2026-10-17'), 18.128571, 1e-5);
-  assert.equal(bodyValue('body_fat', 70, { ...man, birthDate: '2012-01-01' }, '2026-10-16'), null, 'adult equation only');
+  assert.equal(
+    bodyValue('body_fat', 70, { ...man, birthDate: '2012-01-01' }, '2026-10-16'),
+    null,
+    'adult equation only',
+  );
   assert.deepEqual(missingFor('bmr', EMPTY_PROFILE), ['height', 'birthDate', 'sex']);
   assert.deepEqual(missingFor('lean_mass', { ...EMPTY_PROFILE, birthDate: '1990-01-01' }), ['height', 'sex']);
   assert.deepEqual(missingFor('distance', { ...EMPTY_PROFILE, heightCm: 170 }), []);
   assert.deepEqual(missingFor('max_hr', man), []);
   assert.equal(missingText(['height', 'sex']), 'Informe altura e sexo em Ajustes › Perfil para ver.');
-  assert.equal(missingText(['height', 'birthDate', 'sex']), 'Informe altura, data de nascimento e sexo em Ajustes › Perfil para ver.');
+  assert.equal(
+    missingText(['height', 'birthDate', 'sex']),
+    'Informe altura, data de nascimento e sexo em Ajustes › Perfil para ver.',
+  );
   assert.equal(missingText(['sex']), 'Informe sexo em Ajustes › Perfil para ver.');
   assert.equal(missingText([]), '');
 });

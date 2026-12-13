@@ -27,7 +27,8 @@ function isRealDate(y: number, m: number, d: number): boolean {
 
 /** Whole years completed on `at` (local day). null for an invalid birth date or a date before birth. */
 export function ageAt(birthDate: string, at: Date | string): number | null {
-  const b = ISO_DAY.exec(birthDate), now = localParts(at);
+  const b = ISO_DAY.exec(birthDate),
+    now = localParts(at);
   if (!b || !now) return null;
   const [by, bm, bd] = [Number(b[1]), Number(b[2]), Number(b[3])];
   const [y, m, d] = now;
@@ -75,7 +76,10 @@ export function validateBirthDate(value: string | null, now: Date = new Date()):
 
 /** '175', '175,5' → cm; '1,75' / '1.75' (meters) → 175. Anything else → null. */
 export function parseHeightCm(text: string): number | null {
-  const clean = text.trim().replace(/\s*cm$/i, '').replace(',', '.');
+  const clean = text
+    .trim()
+    .replace(/\s*cm$/i, '')
+    .replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(clean)) return null;
   const value = Number(clean);
   if (!(value > 0)) return null;
@@ -150,13 +154,16 @@ export function bmiScalePosition(value: number): number {
 // ---- Formulas ----------------------------------------------------------------------
 
 /** Mifflin-St Jeor resting energy (kcal/day): 10·kg + 6,25·cm − 5·age + 5 (men) / − 161 (women). */
-export const bmrMifflin = (kg: number, cm: number, age: number, sex: Sex) => 10 * kg + 6.25 * cm - 5 * age + (sex === 'male' ? 5 : -161);
+export const bmrMifflin = (kg: number, cm: number, age: number, sex: Sex) =>
+  10 * kg + 6.25 * cm - 5 * age + (sex === 'male' ? 5 : -161);
 
 /** Deurenberg (1991) adult body fat %: 1,2·BMI + 0,23·age − 10,8·sex − 5,4 (sex = 1 men, 0 women). */
-export const bodyFatDeurenberg = (bmiValue: number, age: number, sex: Sex) => 1.2 * bmiValue + 0.23 * age - 10.8 * (sex === 'male' ? 1 : 0) - 5.4;
+export const bodyFatDeurenberg = (bmiValue: number, age: number, sex: Sex) =>
+  1.2 * bmiValue + 0.23 * age - 10.8 * (sex === 'male' ? 1 : 0) - 5.4;
 
 /** Boer lean body mass (kg). */
-export const leanMassBoer = (kg: number, cm: number, sex: Sex) => (sex === 'male' ? 0.407 * kg + 0.267 * cm - 19.2 : 0.252 * kg + 0.473 * cm - 48.3);
+export const leanMassBoer = (kg: number, cm: number, sex: Sex) =>
+  sex === 'male' ? 0.407 * kg + 0.267 * cm - 19.2 : 0.252 * kg + 0.473 * cm - 48.3;
 
 /** Devine ideal weight (kg): 50 (men) / 45,5 (women) + 0,9055·(cm − 152,4). A historical reference, not a goal. */
 export const idealWeightDevine = (cm: number, sex: Sex) => (sex === 'male' ? 50 : 45.5) + 0.9055 * (cm - 152.4);
@@ -170,7 +177,7 @@ export const maxHrTanaka = (age: number) => 208 - 0.7 * age;
 /** Stride length (m): 0,415·height (men) / 0,413 (women) / 0,414 when sex is not informed. null without height. */
 export function strideM(cm: number | null, sex: Sex | null): number | null {
   if (cm == null || !(cm > 0)) return null;
-  return (sex === 'male' ? 0.415 : sex === 'female' ? 0.413 : 0.414) * cm / 100;
+  return ((sex === 'male' ? 0.415 : sex === 'female' ? 0.413 : 0.414) * cm) / 100;
 }
 
 export const stepsToKm = (steps: number, stride: number) => (steps * stride) / 1000;
@@ -181,13 +188,23 @@ export type ProfileField = 'height' | 'birthDate' | 'sex';
 export type DerivedMetric = BodyMetric | 'distance' | 'ideal_weight' | 'bsa' | 'max_hr';
 
 const NEEDS: Record<DerivedMetric, readonly ProfileField[]> = {
-  bmi: ['height'], bmr: ['height', 'birthDate', 'sex'], body_fat: ['height', 'birthDate', 'sex'], lean_mass: ['height', 'sex'],
-  distance: ['height'], ideal_weight: ['height', 'sex'], bsa: ['height'], max_hr: ['birthDate'],
+  bmi: ['height'],
+  bmr: ['height', 'birthDate', 'sex'],
+  body_fat: ['height', 'birthDate', 'sex'],
+  lean_mass: ['height', 'sex'],
+  distance: ['height'],
+  ideal_weight: ['height', 'sex'],
+  bsa: ['height'],
+  max_hr: ['birthDate'],
 };
 
 /** Profile fields still missing to show a metric ([] = can be shown). */
 export function missingFor(metric: DerivedMetric, profile: Profile): ProfileField[] {
-  const has: Record<ProfileField, boolean> = { height: profile.heightCm != null, birthDate: profile.birthDate != null, sex: profile.sex != null };
+  const has: Record<ProfileField, boolean> = {
+    height: profile.heightCm != null,
+    birthDate: profile.birthDate != null,
+    sex: profile.sex != null,
+  };
   return NEEDS[metric].filter(field => !has[field]);
 }
 
@@ -210,10 +227,14 @@ export function bodyValue(metric: BodyMetric, kg: number, profile: Profile, at: 
   const cm = profile.heightCm!;
   const age = profile.birthDate ? ageAt(profile.birthDate, at) : null;
   switch (metric) {
-    case 'bmi': return bmi(kg, cm);
-    case 'lean_mass': return leanMassBoer(kg, cm, profile.sex!);
-    case 'bmr': return age == null ? null : bmrMifflin(kg, cm, age, profile.sex!);
-    case 'body_fat': return age == null || age < 18 ? null : bodyFatDeurenberg(rawBmi(kg, cm), age, profile.sex!);
+    case 'bmi':
+      return bmi(kg, cm);
+    case 'lean_mass':
+      return leanMassBoer(kg, cm, profile.sex!);
+    case 'bmr':
+      return age == null ? null : bmrMifflin(kg, cm, age, profile.sex!);
+    case 'body_fat':
+      return age == null || age < 18 ? null : bodyFatDeurenberg(rawBmi(kg, cm), age, profile.sex!);
   }
 }
 
@@ -230,6 +251,7 @@ export function bodySeries(weightPoints: readonly DailyPoint[], profile: Profile
 
 // ---- Texts -----------------------------------------------------------------------------
 
-export const BMI_DISCLAIMER = 'O IMC não diferencia músculo de gordura e é um indicador populacional. Converse com um profissional de saúde para uma avaliação individual.';
+export const BMI_DISCLAIMER =
+  'O IMC não diferencia músculo de gordura e é um indicador populacional. Converse com um profissional de saúde para uma avaliação individual.';
 export const ESTIMATE_DISCLAIMER = 'Estimativa por fórmula, erro de vários pontos percentuais. Não é diagnóstico.';
 export const MINOR_NOTICE = 'As faixas de IMC e % de gordura para adultos não se aplicam a menores de 18 anos.';

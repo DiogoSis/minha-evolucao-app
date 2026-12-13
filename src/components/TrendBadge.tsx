@@ -4,9 +4,19 @@ import { colors, radius, space } from '../theme';
 import type { BodyMetric } from '../health/types';
 import type { Direction } from '../health/view';
 
-export type TrendBadgeProps = { metric: UiMetric | BodyMetric; delta: number | null; direction: Direction; compareLabel: string };
+export type TrendBadgeProps = {
+  metric: UiMetric | BodyMetric;
+  delta: number | null;
+  direction: Direction;
+  compareLabel: string;
+};
 
-const STATE: Record<Direction, string> = { toward: 'rumo à meta', away: 'afastando da meta', stable: 'estável', none: '' };
+const STATE: Record<Direction, string> = {
+  toward: 'rumo à meta',
+  away: 'afastando da meta',
+  stable: 'estável',
+  none: '',
+};
 
 /** Spoken version, without glyphs: "Queda de 0,80 quilos vs. 30 dias anteriores, rumo à meta". */
 export function trendSpoken({ metric, delta, direction, compareLabel }: TrendBadgeProps): string {
@@ -20,14 +30,18 @@ export function TrendBadge(props: TrendBadgeProps) {
   const { metric, delta, direction, compareLabel } = props;
   if (delta == null) return null;
   const stable = direction === 'stable';
-  const text = stable ? '→ estável' : `${delta > 0 ? '↑' : '↓'} ${fmtDelta(metric, delta)}${STATE[direction] ? ` · ${STATE[direction]}` : ''}`;
+  const text = stable
+    ? '→ estável'
+    : `${delta > 0 ? '↑' : '↓'} ${fmtDelta(metric, delta)}${STATE[direction] ? ` · ${STATE[direction]}` : ''}`;
   const toward = direction === 'toward';
-  return <View accessible accessibilityLabel={trendSpoken(props)} style={styles.row}>
-    <View style={[styles.badge, { backgroundColor: toward ? colors.towardBg : colors.neutralBg }]}>
-      <Text style={[styles.text, { color: toward ? colors.towardInk : colors.neutralInk }]}>{text}</Text>
+  return (
+    <View accessible accessibilityLabel={trendSpoken(props)} style={styles.row}>
+      <View style={[styles.badge, { backgroundColor: toward ? colors.towardBg : colors.neutralBg }]}>
+        <Text style={[styles.text, { color: toward ? colors.towardInk : colors.neutralInk }]}>{text}</Text>
+      </View>
+      <Text style={styles.compare}>{compareLabel}</Text>
     </View>
-    <Text style={styles.compare}>{compareLabel}</Text>
-  </View>;
+  );
 }
 
 const styles = StyleSheet.create({

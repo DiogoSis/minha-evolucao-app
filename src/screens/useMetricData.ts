@@ -8,7 +8,8 @@ import type { BodyMetric, MetricType, Profile } from '../health/types';
 import type { UiPeriod } from '../format';
 
 /** Enough history for the "previous period" comparison of each UI period. */
-export const widePeriod = (period: UiPeriod): Period => ({ '7d': '30d', '30d': '90d', '90d': '6m', all: 'all' } as const)[period];
+export const widePeriod = (period: UiPeriod): Period =>
+  (({ '7d': '30d', '30d': '90d', '90d': '6m', all: 'all' }) as const)[period];
 
 /**
  * One stored metric. `points` (chart) include today; for steps, today is partial, so `complete`, `stats`,
@@ -24,17 +25,41 @@ export function useMetricData(metric: MetricType, period: UiPeriod, wide: Period
     const dates = new Set(complete.map(p => p.date));
     const average7d = movingAverage(finished, 7).filter(p => dates.has(p.date));
     return {
-      samples: main.data, all, finished, points, complete, average7d, stats: stats(complete), comparison: comparePrevious(finished, period),
-      change: seriesChange(average7d), loading: main.loading, error: main.error, reload: main.reload,
+      samples: main.data,
+      all,
+      finished,
+      points,
+      complete,
+      average7d,
+      stats: stats(complete),
+      comparison: comparePrevious(finished, period),
+      change: seriesChange(average7d),
+      loading: main.loading,
+      error: main.error,
+      reload: main.reload,
     };
   }, [main.data, main.loading, main.error, main.reload, period, metric]);
 }
 
 /** A series derived from weight + profile (age taken at each weighing). Empty when the profile lacks a field. */
-export function bodyData(weight: { all: readonly DailyPoint[]; finished: readonly DailyPoint[] }, profile: Profile, metric: BodyMetric, period: UiPeriod) {
+export function bodyData(
+  weight: { all: readonly DailyPoint[]; finished: readonly DailyPoint[] },
+  profile: Profile,
+  metric: BodyMetric,
+  period: UiPeriod,
+) {
   const all = bodySeries(weight.all, profile, metric);
   const points = inPeriod(all, period);
   const dates = new Set(points.map(p => p.date));
-  const average7d = inPeriod(bodySeries(movingAverage(weight.finished, 7), profile, metric), period).filter(p => dates.has(p.date));
-  return { all, points, average7d, stats: stats(points), change: seriesChange(average7d), comparison: comparePrevious(all, period) };
+  const average7d = inPeriod(bodySeries(movingAverage(weight.finished, 7), profile, metric), period).filter(p =>
+    dates.has(p.date),
+  );
+  return {
+    all,
+    points,
+    average7d,
+    stats: stats(points),
+    change: seriesChange(average7d),
+    comparison: comparePrevious(all, period),
+  };
 }

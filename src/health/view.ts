@@ -1,5 +1,14 @@
 // Pure helpers that shape evolution.ts results for the screens (tested in Node). No React, no storage.
-import { addDays, dailySeries, dayKey, dayNumber, periodRange, weekKey, type DailyPoint, type PeriodComparison } from './evolution.ts';
+import {
+  addDays,
+  dailySeries,
+  dayKey,
+  dayNumber,
+  periodRange,
+  weekKey,
+  type DailyPoint,
+  type PeriodComparison,
+} from './evolution.ts';
 import type { BodyMetric, DeviceKind, Goal, MetricType } from './types.ts';
 import { STABLE_THRESHOLD, type UiMetric, type UiPeriod } from '../format.ts';
 
@@ -17,16 +26,33 @@ export type Stats = { mean: number; min: number; max: number; first: number; las
 export function stats(points: readonly DailyPoint[]): Stats | null {
   if (!points.length) return null;
   const values = points.map(p => p.value);
-  return { mean: mean(values)!, min: Math.min(...values), max: Math.max(...values), first: values[0], last: values.at(-1)!, count: values.length };
+  return {
+    mean: mean(values)!,
+    min: Math.min(...values),
+    max: Math.max(...values),
+    first: values[0],
+    last: values.at(-1)!,
+    count: values.length,
+  };
 }
 
 /**
  * Mean of the current period vs. the previous one of the same length. 'all' compares the first 4 weeks
  * with data against the last 4 weeks (only when they do not overlap).
  */
-export function comparePrevious(points: readonly DailyPoint[], period: UiPeriod, now: Date = new Date()): PeriodComparison {
+export function comparePrevious(
+  points: readonly DailyPoint[],
+  period: UiPeriod,
+  now: Date = new Date(),
+): PeriodComparison {
   const today = dayNumber(dayKey(now));
-  const between = (a: number, b: number) => points.filter(p => { const n = dayNumber(p.date); return n >= a && n <= b; }).map(p => p.value);
+  const between = (a: number, b: number) =>
+    points
+      .filter(p => {
+        const n = dayNumber(p.date);
+        return n >= a && n <= b;
+      })
+      .map(p => p.value);
   let current: number | null, previous: number | null;
   if (period === 'all') {
     if (!points.length) return { current: null, previous: null, delta: null, deltaPercent: null };
@@ -44,15 +70,20 @@ export function comparePrevious(points: readonly DailyPoint[], period: UiPeriod,
 
 export type Direction = 'toward' | 'away' | 'stable' | 'none';
 /** Direction of a change relative to the goal. Without a goal (or for "manter") only "stable" vs. "none". */
-export function trendDirection(metric: UiMetric | BodyMetric, delta: number | null, goal?: Pick<Goal, 'direction'> | null): Direction {
+export function trendDirection(
+  metric: UiMetric | BodyMetric,
+  delta: number | null,
+  goal?: Pick<Goal, 'direction'> | null,
+): Direction {
   if (delta == null) return 'none';
   if (Math.abs(delta) < STABLE_THRESHOLD[metric]) return 'stable';
   if (!goal || goal.direction === 'keep') return 'none';
-  return (goal.direction === 'down') === (delta < 0) ? 'toward' : 'away';
+  return (goal.direction === 'down') === delta < 0 ? 'toward' : 'away';
 }
 
 /** Change between the first and last point of a series (e.g. the 7-day average inside a period). */
-export const seriesChange = (points: readonly DailyPoint[]) => (points.length >= 2 ? points.at(-1)!.value - points[0].value : null);
+export const seriesChange = (points: readonly DailyPoint[]) =>
+  points.length >= 2 ? points.at(-1)!.value - points[0].value : null;
 
 // ---- Steps / devices ------------------------------------------------------------
 
@@ -66,8 +97,16 @@ export function completeDays(points: readonly DailyPoint[], now: Date = new Date
 export function weeklyMeans(points: readonly DailyPoint[], limit = 45): { points: DailyPoint[]; weekly: boolean } {
   if (points.length <= limit) return { points: [...points], weekly: false };
   const weeks = new Map<string, number[]>();
-  for (const p of points) { const k = weekKey(p.date); weeks.set(k, [...(weeks.get(k) ?? []), p.value]); }
-  return { points: [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, list]) => ({ date, value: mean(list)! })), weekly: true };
+  for (const p of points) {
+    const k = weekKey(p.date);
+    weeks.set(k, [...(weeks.get(k) ?? []), p.value]);
+  }
+  return {
+    points: [...weeks.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, list]) => ({ date, value: mean(list)! })),
+    weekly: true,
+  };
 }
 
 /** Which device feeds each metric. */
@@ -75,7 +114,8 @@ export const METRIC_DEVICE: Record<MetricType, DeviceKind> = { weight: 'scale', 
 
 export type CardVisibility = 'active' | 'history' | 'hidden';
 /** Connected → active; disconnected with saved data → history (marked "desconectado"); otherwise hidden. */
-export const cardVisibility = (connected: boolean, hasData: boolean): CardVisibility => (connected ? 'active' : hasData ? 'history' : 'hidden');
+export const cardVisibility = (connected: boolean, hasData: boolean): CardVisibility =>
+  connected ? 'active' : hasData ? 'history' : 'hidden';
 
 // ---- Chart scales --------------------------------------------------------------
 
@@ -87,9 +127,11 @@ function niceStep(raw: number): number {
 
 /** Y domain = data ± 10% (never forced to zero), with up to 3 round ticks inside it. */
 export function lineScale(values: readonly number[]): { min: number; max: number; ticks: number[] } {
-  let lo = Math.min(...values), hi = Math.max(...values);
+  let lo = Math.min(...values),
+    hi = Math.max(...values);
   const pad = (hi - lo) * 0.1 || Math.max(Math.abs(hi) * 0.02, 1);
-  lo -= pad; hi += pad;
+  lo -= pad;
+  hi += pad;
   const step = niceStep((hi - lo) / 3);
   const ticks: number[] = [];
   for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Number(t.toFixed(6)));
@@ -128,13 +170,22 @@ export function parseCount(text: string): number | null {
 }
 
 /** Validation message for a goal target, or null when it is fine. `fmt` formats values of the metric. */
-export function validateGoalTarget(metric: GoalMetric, direction: Goal['direction'], target: number | null, current: number | null, fmt: (v: number) => string): string | null {
+export function validateGoalTarget(
+  metric: GoalMetric,
+  direction: Goal['direction'],
+  target: number | null,
+  current: number | null,
+  fmt: (v: number) => string,
+): string | null {
   if (target == null || !Number.isFinite(target)) return 'Digite um número.';
   if (metric === 'steps' && !Number.isInteger(target)) return 'Digite um número inteiro de passos.';
   const [lo, hi] = GOAL_RANGE[metric];
-  if (target < lo || target > hi) return `Use um valor entre ${fmt(lo).replace(/,00(?= )/, '')} e ${fmt(hi).replace(/,00(?= )/, '')}.`;
-  if (current != null && direction === 'down' && target >= current) return `Para diminuir, o alvo precisa ser menor que o valor atual (${fmt(current)}).`;
-  if (current != null && direction === 'up' && target <= current) return `Para aumentar, o alvo precisa ser maior que o valor atual (${fmt(current)}).`;
+  if (target < lo || target > hi)
+    return `Use um valor entre ${fmt(lo).replace(/,00(?= )/, '')} e ${fmt(hi).replace(/,00(?= )/, '')}.`;
+  if (current != null && direction === 'down' && target >= current)
+    return `Para diminuir, o alvo precisa ser menor que o valor atual (${fmt(current)}).`;
+  if (current != null && direction === 'up' && target <= current)
+    return `Para aumentar, o alvo precisa ser maior que o valor atual (${fmt(current)}).`;
   return null;
 }
 
@@ -161,5 +212,8 @@ export { dailySeries };
 export function goalReachedAt(goal: Goal, points: readonly DailyPoint[]): string | null {
   if (goal.direction === 'keep') return null;
   const start = dayKey(goal.startAt);
-  return points.find(p => p.date >= start && (goal.direction === 'down' ? p.value <= goal.target : p.value >= goal.target))?.date ?? null;
+  return (
+    points.find(p => p.date >= start && (goal.direction === 'down' ? p.value <= goal.target : p.value >= goal.target))
+      ?.date ?? null
+  );
 }

@@ -3,19 +3,53 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AppState } from 'react-native';
 import { isDemo } from '../runtime';
 import {
-  clearDemoData, deleteGoal as removeGoal, getConnections, getProfile, getSyncState, listGoals, listSamples, resetSyncState,
-  sampleCounts, saveConnections, saveGoal as storeGoal, saveProfile, saveSamples, setSyncState, type SampleCount,
+  clearDemoData,
+  deleteGoal as removeGoal,
+  getConnections,
+  getProfile,
+  getSyncState,
+  listGoals,
+  listSamples,
+  resetSyncState,
+  sampleCounts,
+  saveConnections,
+  saveGoal as storeGoal,
+  saveProfile,
+  saveSamples,
+  setSyncState,
+  type SampleCount,
 } from '../storage';
 import { onDataChanged } from './events';
 import { healthSource } from './healthSource';
 import { PERMISSION_DENIED_MESSAGE, type Availability, type PermissionResult } from './source';
 import { syncHealth, type SyncResult } from './sync';
 import {
-  comparePeriods, dailySeries, dailySummary, milestones, movingAverage, periodRange, slope, stepsWeightObservations,
-  type DailyPoint, type DailySummary, type Milestone, type Observation, type Period, type PeriodComparison,
+  comparePeriods,
+  dailySeries,
+  dailySummary,
+  milestones,
+  movingAverage,
+  periodRange,
+  slope,
+  stepsWeightObservations,
+  type DailyPoint,
+  type DailySummary,
+  type Milestone,
+  type Observation,
+  type Period,
+  type PeriodComparison,
 } from './evolution';
 import { METRIC_DEVICE } from './view';
-import { EMPTY_PROFILE, type Connections, type DataTopic, type DeviceKind, type Goal, type HealthSample, type MetricType, type Profile } from './types';
+import {
+  EMPTY_PROFILE,
+  type Connections,
+  type DataTopic,
+  type DeviceKind,
+  type Goal,
+  type HealthSample,
+  type MetricType,
+  type Profile,
+} from './types';
 
 export type AsyncState<T> = { data: T; loading: boolean; error: string | null; reload: () => Promise<void> };
 
@@ -32,7 +66,10 @@ function useLiveQuery<T>(load: () => Promise<T>, initial: T, topics: readonly Da
     setLoading(true);
     try {
       const value = await loadRef.current();
-      if (mine === generation.current) { setData(value); setError(null); }
+      if (mine === generation.current) {
+        setData(value);
+        setError(null);
+      }
     } catch {
       if (mine === generation.current) setError('Não foi possível carregar seus dados. Tente novamente.');
     } finally {
@@ -42,28 +79,43 @@ function useLiveQuery<T>(load: () => Promise<T>, initial: T, topics: readonly Da
   useEffect(() => {
     void reload();
     const wanted = new Set(topics);
-    const unsubscribe = onDataChanged(changed => { if ([...changed].some(t => wanted.has(t))) void reload(); });
-    return () => { unsubscribe(); generation.current++; };
+    const unsubscribe = onDataChanged(changed => {
+      if ([...changed].some(t => wanted.has(t))) void reload();
+    });
+    return () => {
+      unsubscribe();
+      generation.current++;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, reload]);
   return { data, loading, error, reload };
 }
 
-const periodKey = (period: Period) => (typeof period === 'object' ? `${String(period.from)}|${String(period.to ?? '')}` : period);
+const periodKey = (period: Period) =>
+  typeof period === 'object' ? `${String(period.from)}|${String(period.to ?? '')}` : period;
 
 /** Samples of one metric within a period ('7d' | '30d' | '90d' | '6m' | '1y' | 'all' | {from, to}), oldest first. */
 export function useSamples(type: MetricType, period: Period = '30d'): AsyncState<HealthSample[]> {
   const key = `${type}|${periodKey(period)}`;
-  return useLiveQuery(() => {
-    const { from, to } = periodRange(period);
-    // 'to' is "now" at load time; open-ended so later saves are included.
-    return listSamples(type, from, typeof period === 'object' && period.to ? to : undefined);
-  }, [], [type], key);
+  return useLiveQuery(
+    () => {
+      const { from, to } = periodRange(period);
+      // 'to' is "now" at load time; open-ended so later saves are included.
+      return listSamples(type, from, typeof period === 'object' && period.to ? to : undefined);
+    },
+    [],
+    [type],
+    key,
+  );
 }
 
 export type Trend = {
-  points: DailyPoint[]; average7d: DailyPoint[]; slopePerWeek: number | null; slopePerMonth: number | null;
-  week: PeriodComparison; month: PeriodComparison;
+  points: DailyPoint[];
+  average7d: DailyPoint[];
+  slopePerWeek: number | null;
+  slopePerMonth: number | null;
+  week: PeriodComparison;
+  month: PeriodComparison;
 };
 
 /** Daily series + 7-day moving average + slope + week/month comparisons for one metric. */
@@ -79,15 +131,21 @@ export function useTrend(type: MetricType, period: Period = '90d'): AsyncState<H
     const inPeriod = from ? dailySeries(state.data.filter(s => s.startAt >= fromKey)) : all;
     const average7d = movingAverage(all, 7).filter(p => inPeriod.some(q => q.date === p.date));
     return {
-      points: inPeriod, average7d, slopePerWeek: slope(inPeriod, 7), slopePerMonth: slope(inPeriod, 30),
-      week: comparePeriods(all, 'week', now), month: comparePeriods(all, 'month', now),
+      points: inPeriod,
+      average7d,
+      slopePerWeek: slope(inPeriod, 7),
+      slopePerMonth: slope(inPeriod, 30),
+      week: comparePeriods(all, 'week', now),
+      month: comparePeriods(all, 'month', now),
     };
   }, [state.data, periodKey(period)]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ...state, trend };
 }
 
 /** Goals (all, or of one metric) plus save/delete. */
-export function useGoals(type?: MetricType): AsyncState<Goal[]> & { saveGoal: (goal: Goal) => Promise<void>; deleteGoal: (id: string) => Promise<void> } {
+export function useGoals(
+  type?: MetricType,
+): AsyncState<Goal[]> & { saveGoal: (goal: Goal) => Promise<void>; deleteGoal: (id: string) => Promise<void> } {
   const state = useLiveQuery(() => listGoals(type), [], ['goals'], type ?? 'all');
   return { ...state, saveGoal: storeGoal, deleteGoal: removeGoal };
 }
@@ -106,19 +164,33 @@ export function useProfile(): AsyncState<Profile> & { save: (p: Profile) => Prom
 
 /** "Hoje": last weight (with 7-day delta) and today's steps (partial) with the 7-day average. */
 export function useDailySummary(): AsyncState<DailySummary | null> {
-  return useLiveQuery(async () => {
-    const from = new Date(Date.now() - 45 * 86_400_000);
-    const [weight, steps] = await Promise.all([listSamples('weight', from), listSamples('steps', from)]);
-    return dailySummary({ weight, steps }, new Date());
-  }, null, ['weight', 'steps'], 'summary');
+  return useLiveQuery(
+    async () => {
+      const from = new Date(Date.now() - 45 * 86_400_000);
+      const [weight, steps] = await Promise.all([listSamples('weight', from), listSamples('steps', from)]);
+      return dailySummary({ weight, steps }, new Date());
+    },
+    null,
+    ['weight', 'steps'],
+    'summary',
+  );
 }
 
 /** Milestones (first weighing, streaks, goal steps) and steps × weight observations. */
 export function useInsights(): AsyncState<{ milestones: Milestone[]; observations: Observation[] }> {
-  return useLiveQuery(async () => {
-    const [weight, steps, goals] = await Promise.all([listSamples('weight'), listSamples('steps', new Date(Date.now() - 180 * 86_400_000)), listGoals('weight')]);
-    return { milestones: milestones(weight, goals), observations: stepsWeightObservations(weight, steps) };
-  }, { milestones: [], observations: [] }, ['weight', 'steps', 'goals'], 'insights');
+  return useLiveQuery(
+    async () => {
+      const [weight, steps, goals] = await Promise.all([
+        listSamples('weight'),
+        listSamples('steps', new Date(Date.now() - 180 * 86_400_000)),
+        listGoals('weight'),
+      ]);
+      return { milestones: milestones(weight, goals), observations: stepsWeightObservations(weight, steps) };
+    },
+    { milestones: [], observations: [] },
+    ['weight', 'steps', 'goals'],
+    'insights',
+  );
 }
 
 /** Sample counts per (type, source), newest record date and origin. Reloads after any data change. */
@@ -130,15 +202,30 @@ export function useSampleCounts(): AsyncState<SampleCount[]> {
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error';
 export type SyncSnapshot = {
-  status: SyncStatus; lastSyncedAt: string | null; imported: number | null; error: string | null;
-  availability: Availability | null; granted: MetricType[] | null;
+  status: SyncStatus;
+  lastSyncedAt: string | null;
+  imported: number | null;
+  error: string | null;
+  availability: Availability | null;
+  granted: MetricType[] | null;
 };
 
-let snapshot: SyncSnapshot = { status: 'idle', lastSyncedAt: null, imported: null, error: null, availability: null, granted: null };
+let snapshot: SyncSnapshot = {
+  status: 'idle',
+  lastSyncedAt: null,
+  imported: null,
+  error: null,
+  availability: null,
+  granted: null,
+};
 const syncListeners = new Set<() => void>();
-const update = (patch: Partial<SyncSnapshot>) => { snapshot = { ...snapshot, ...patch }; syncListeners.forEach(l => l()); };
+const update = (patch: Partial<SyncSnapshot>) => {
+  snapshot = { ...snapshot, ...patch };
+  syncListeners.forEach(l => l());
+};
 let running: Promise<SyncResult> | null = null;
-let primed = false, autoSynced = false;
+let primed = false,
+  autoSynced = false;
 
 async function prime() {
   if (primed) return;
@@ -147,7 +234,9 @@ async function prime() {
     const [lastSyncedAt, availability] = await Promise.all([getSyncState(healthSource.id), healthSource.available()]);
     const granted = availability.available ? await healthSource.grantedPermissions() : [];
     update({ lastSyncedAt, availability, granted });
-  } catch { primed = false; }
+  } catch {
+    primed = false;
+  }
 }
 
 const NO_CONNECTIONS: Connections = { scale: false, watch: false };
@@ -167,17 +256,26 @@ export function runSync(): Promise<SyncResult> {
   update({ status: 'syncing', error: null });
   running = (async (): Promise<SyncResult> => {
     const connections = await getConnections().catch(() => null);
-    if (!healthSource.metrics.some(m => connections?.[METRIC_DEVICE[m]])) return { imported: 0, error: NOT_CONNECTED_MESSAGE };
+    if (!healthSource.metrics.some(m => connections?.[METRIC_DEVICE[m]]))
+      return { imported: 0, error: NOT_CONNECTED_MESSAGE };
     const keep = (s: HealthSample) => !!connections?.[METRIC_DEVICE[s.type]];
-    return syncHealth(healthSource, { getSyncState, setSyncState, saveSamples: samples => saveSamples(samples.filter(keep)) });
+    return syncHealth(healthSource, {
+      getSyncState,
+      setSyncState,
+      saveSamples: samples => saveSamples(samples.filter(keep)),
+    });
   })()
     .then(result => {
-      update(result.error
-        ? { status: 'error', error: result.error, imported: 0 }
-        : { status: 'success', imported: result.imported, lastSyncedAt: result.syncedAt ?? snapshot.lastSyncedAt });
+      update(
+        result.error
+          ? { status: 'error', error: result.error, imported: 0 }
+          : { status: 'success', imported: result.imported, lastSyncedAt: result.syncedAt ?? snapshot.lastSyncedAt },
+      );
       return result;
     })
-    .finally(() => { running = null; });
+    .finally(() => {
+      running = null;
+    });
   return running;
 }
 
@@ -189,7 +287,10 @@ export async function requestHealthPermissions(): Promise<PermissionResult & { e
     if (result.granted.length) void runSync();
     return result.granted.length ? result : { ...result, error: PERMISSION_DENIED_MESSAGE };
   } catch (error) {
-    const message = error instanceof Error && error.name === 'HealthSourceError' ? error.message : 'Não foi possível abrir as permissões do Health Connect. Tente de novo.';
+    const message =
+      error instanceof Error && error.name === 'HealthSourceError'
+        ? error.message
+        : 'Não foi possível abrir as permissões do Health Connect. Tente de novo.';
     update({ error: message });
     return { granted: [], denied: [...healthSource.metrics], error: message };
   }
@@ -214,7 +315,11 @@ export async function connectWatch(): Promise<void> {
   if (isDemo) return resyncDemo();
   await prime();
   const granted = snapshot.availability?.available ? await healthSource.grantedPermissions().catch(() => []) : [];
-  if (granted.length) { update({ granted }); void runSync(); return; }
+  if (granted.length) {
+    update({ granted });
+    void runSync();
+    return;
+  }
   await requestHealthPermissions();
 }
 
@@ -235,7 +340,11 @@ const isStale = () => !snapshot.lastSyncedAt || Date.now() - Date.parse(snapshot
 async function autoSync(onResume: boolean): Promise<void> {
   await prime();
   if (onResume && snapshot.availability?.available) {
-    try { update({ granted: await healthSource.grantedPermissions() }); } catch { /* keep previous */ }
+    try {
+      update({ granted: await healthSource.grantedPermissions() });
+    } catch {
+      /* keep previous */
+    }
   }
   if (onResume ? !isStale() : autoSynced) return;
   if (!snapshot.availability?.available || !snapshot.granted?.length) return;
@@ -250,13 +359,22 @@ async function autoSync(onResume: boolean): Promise<void> {
  */
 export function useSync(options: { auto?: boolean } = {}) {
   const state = useSyncExternalStore(
-    listener => { syncListeners.add(listener); return () => { syncListeners.delete(listener); }; },
-    () => snapshot, () => snapshot);
+    listener => {
+      syncListeners.add(listener);
+      return () => {
+        syncListeners.delete(listener);
+      };
+    },
+    () => snapshot,
+    () => snapshot,
+  );
   useEffect(() => {
     void prime();
     if (!options.auto) return;
     void autoSync(false);
-    const subscription = AppState.addEventListener('change', next => { if (next === 'active') void autoSync(true); });
+    const subscription = AppState.addEventListener('change', next => {
+      if (next === 'active') void autoSync(true);
+    });
     return () => subscription.remove();
   }, [options.auto]);
   return {

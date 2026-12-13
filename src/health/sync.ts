@@ -40,9 +40,10 @@ export async function syncHealth(source: HealthSource, store: SyncStore, now: Da
     await store.setSyncState(source.id, syncedAt);
     return { imported, syncedAt, from: from.toISOString() };
   } catch (error) {
-    const message = error instanceof Error && error.name === 'HealthSourceError'
-      ? error.message
-      : 'Não foi possível sincronizar agora. Verifique se o Health Connect está instalado e tente de novo.';
+    const message =
+      error instanceof Error && error.name === 'HealthSourceError'
+        ? error.message
+        : 'Não foi possível sincronizar agora. Verifique se o Health Connect está instalado e tente de novo.';
     return { imported: 0, error: message };
   }
 }

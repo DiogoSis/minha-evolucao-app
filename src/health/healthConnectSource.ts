@@ -1,7 +1,13 @@
 // Real Health Connect source. Only loaded by `require` from ./healthSource when NOT in Expo Go.
 import {
-  aggregateGroupByPeriod, getGrantedPermissions, getSdkStatus, initialize, openHealthConnectSettings, requestPermission,
-  SdkAvailabilityStatus, type Permission,
+  aggregateGroupByPeriod,
+  getGrantedPermissions,
+  getSdkStatus,
+  initialize,
+  openHealthConnectSettings,
+  requestPermission,
+  SdkAvailabilityStatus,
+  type Permission,
 } from 'react-native-health-connect';
 import type { HealthSample, MetricType } from './types';
 import { HealthSourceError, PERMISSION_DENIED_MESSAGE, type Availability, type HealthSource } from './source';
@@ -13,7 +19,11 @@ const PERMISSIONS: Permission[] = RECORDS.map(({ recordType }) => ({ accessType:
 
 let initialized: Promise<boolean> | undefined;
 function ensureInitialized() {
-  if (!initialized) initialized = initialize().catch(error => { initialized = undefined; throw error; });
+  if (!initialized)
+    initialized = initialize().catch(error => {
+      initialized = undefined;
+      throw error;
+    });
   return initialized;
 }
 
@@ -21,19 +31,38 @@ async function checkAvailability(): Promise<Availability> {
   try {
     const status = await getSdkStatus();
     if (status === SdkAvailabilityStatus.SDK_UNAVAILABLE)
-      return { available: false, reason: 'not_installed', message: 'O Health Connect não está disponível neste celular. Instale o app Health Connect pela Play Store e tente de novo.' };
+      return {
+        available: false,
+        reason: 'not_installed',
+        message:
+          'O Health Connect não está disponível neste celular. Instale o app Health Connect pela Play Store e tente de novo.',
+      };
     if (status === SdkAvailabilityStatus.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED)
-      return { available: false, reason: 'update_required', message: 'Atualize o Health Connect pela Play Store para sincronizar os dados do relógio.' };
+      return {
+        available: false,
+        reason: 'update_required',
+        message: 'Atualize o Health Connect pela Play Store para sincronizar os dados do relógio.',
+      };
     if (!(await ensureInitialized()))
-      return { available: false, reason: 'error', message: 'Não foi possível iniciar o Health Connect. Feche e abra o app e tente de novo.' };
+      return {
+        available: false,
+        reason: 'error',
+        message: 'Não foi possível iniciar o Health Connect. Feche e abra o app e tente de novo.',
+      };
     return { available: true };
   } catch {
-    return { available: false, reason: 'error', message: 'Não foi possível acessar o Health Connect. Tente novamente em instantes.' };
+    return {
+      available: false,
+      reason: 'error',
+      message: 'Não foi possível acessar o Health Connect. Tente novamente em instantes.',
+    };
   }
 }
 
 function metricsFrom(granted: readonly { accessType: string; recordType: string }[]): MetricType[] {
-  return RECORDS.filter(r => granted.some(g => g.accessType === 'read' && g.recordType === r.recordType)).map(r => r.metric);
+  return RECORDS.filter(r => granted.some(g => g.accessType === 'read' && g.recordType === r.recordType)).map(
+    r => r.metric,
+  );
 }
 
 /**
@@ -78,8 +107,14 @@ export const healthConnectSource: HealthSource = {
     if (!granted.length) throw new HealthSourceError('permission', PERMISSION_DENIED_MESSAGE);
     const out: HealthSample[] = [];
     for (const metric of granted) {
-      try { out.push(...await readMetric(metric, from, to)); }
-      catch { throw new HealthSourceError('read', 'Não foi possível ler os dados do Health Connect. Verifique as permissões e tente sincronizar de novo.'); }
+      try {
+        out.push(...(await readMetric(metric, from, to)));
+      } catch {
+        throw new HealthSourceError(
+          'read',
+          'Não foi possível ler os dados do Health Connect. Verifique as permissões e tente sincronizar de novo.',
+        );
+      }
     }
     return out;
   },

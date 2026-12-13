@@ -1,7 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { UiPeriod } from './format';
 
-const PeriodContext = createContext<{ period: UiPeriod; setPeriod: (p: UiPeriod) => void }>({ period: '30d', setPeriod: () => {} });
+const PeriodContext = createContext<{ period: UiPeriod; setPeriod: (p: UiPeriod) => void }>({
+  period: '30d',
+  setPeriod: () => {},
+});
 
 /** Period shared by Evolução and Métricas (memory only). */
 export function PeriodProvider({ children }: { children: ReactNode }) {

@@ -21,7 +21,14 @@ export const METRIC_LABELS: Record<AnyMetric, { short: string; long: string; uni
 };
 
 /** |Δ| below this counts as "estável". */
-export const STABLE_THRESHOLD: Record<AnyMetric, number> = { weight: 0.2, steps: 300, bmi: 0.1, bmr: 10, body_fat: 0.3, lean_mass: 0.2 };
+export const STABLE_THRESHOLD: Record<AnyMetric, number> = {
+  weight: 0.2,
+  steps: 300,
+  bmi: 0.1,
+  bmr: 10,
+  body_fat: 0.3,
+  lean_mass: 0.2,
+};
 /** Tolerance shown for "manter" goals. */
 export const KEEP_BAND: Record<UiMetric, number> = { weight: 1, steps: 500 };
 
@@ -47,8 +54,22 @@ export const fmtKcal = (kcal: number) => `${num(Math.round(kcal))} kcal/dia`;
 export const fmtPercent = (value: number) => `${num(value, 1)} %`;
 
 const DIGITS: Record<AnyMetric, number> = { weight: 2, steps: 0, bmi: 1, bmr: 0, body_fat: 1, lean_mass: 1 };
-const UNITS: Record<AnyMetric, string | undefined> = { weight: 'kg', steps: 'passos', bmi: undefined, bmr: 'kcal/dia', body_fat: '%', lean_mass: 'kg' };
-const DELTA_UNITS: Record<AnyMetric, string> = { weight: 'kg', steps: 'passos', bmi: '', bmr: 'kcal/dia', body_fat: 'p.p.', lean_mass: 'kg' };
+const UNITS: Record<AnyMetric, string | undefined> = {
+  weight: 'kg',
+  steps: 'passos',
+  bmi: undefined,
+  bmr: 'kcal/dia',
+  body_fat: '%',
+  lean_mass: 'kg',
+};
+const DELTA_UNITS: Record<AnyMetric, string> = {
+  weight: 'kg',
+  steps: 'passos',
+  bmi: '',
+  bmr: 'kcal/dia',
+  body_fat: 'p.p.',
+  lean_mass: 'kg',
+};
 
 /** Value + unit split, for big numbers with a smaller unit beside them. */
 export function valueParts(metric: AnyMetric, value: number): { value: string; unit?: string } {
@@ -74,7 +95,8 @@ export function fmtDelta(metric: AnyMetric, delta: number): string {
 }
 
 /** "−0,40 kg/semana", "+300 passos/mês". */
-export const fmtRate = (metric: AnyMetric, value: number, per: 'semana' | 'mês' = 'semana') => `${fmtDelta(metric, value)}/${per}`;
+export const fmtRate = (metric: AnyMetric, value: number, per: 'semana' | 'mês' = 'semana') =>
+  `${fmtDelta(metric, value)}/${per}`;
 
 /** Spoken delta, without glyphs: "queda de 0,80 quilos", "alta de 1.200 passos", "estável". */
 export function spokenDelta(metric: AnyMetric, delta: number): string {
@@ -87,7 +109,20 @@ export function spokenDelta(metric: AnyMetric, delta: number): string {
 
 const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const WEEKDAYS_SHORT = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MONTHS = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 const MONTHS_SHORT = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
 
 /** Accepts an ISO instant, a Date, or a local day key 'YYYY-MM-DD' (read as local noon). */
@@ -102,21 +137,40 @@ export function toDate(value: Date | string | number): Date {
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b) - startOfDay(a)) / 86_400_000);
 
-export const fmtTime = (value: Date | string | number) => { const d = toDate(value); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+export const fmtTime = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 /** "13 out." */
-export const fmtShortDate = (value: Date | string | number) => { const d = toDate(value); return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`; };
+export const fmtShortDate = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+};
 /** "out. 2025" */
-export const fmtMonthYear = (value: Date | string | number) => { const d = toDate(value); return `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`; };
+export const fmtMonthYear = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+};
 /** "12 de dez." */
-export const fmtDayMonth = (value: Date | string | number) => { const d = toDate(value); return `${d.getDate()} de ${MONTHS_SHORT[d.getMonth()]}`; };
+export const fmtDayMonth = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${d.getDate()} de ${MONTHS_SHORT[d.getMonth()]}`;
+};
 /** "quinta-feira, 16 de outubro" */
-export const fmtLongDate = (value: Date | string | number) => { const d = toDate(value); return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
+export const fmtLongDate = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
+};
 /** "seg., 13 out." */
-export const fmtWeekdayDate = (value: Date | string | number) => { const d = toDate(value); return `${WEEKDAYS_SHORT[d.getDay()]}, ${fmtShortDate(d)}`; };
+export const fmtWeekdayDate = (value: Date | string | number) => {
+  const d = toDate(value);
+  return `${WEEKDAYS_SHORT[d.getDay()]}, ${fmtShortDate(d)}`;
+};
 
 /** Relative up to 6 days: "hoje, 08:12" · "ontem, 22:40" · "seg., 13 out." · then "13/10/2026". */
 export function fmtDate(value: Date | string | number, now: Date = new Date()): string {
-  const d = toDate(value), diff = daysBetween(d, now);
+  const d = toDate(value),
+    diff = daysBetween(d, now);
   if (diff === 0) return `hoje, ${fmtTime(d)}`;
   if (diff === 1) return `ontem, ${fmtTime(d)}`;
   if (diff > 1 && diff <= 6) return fmtWeekdayDate(d);
@@ -132,9 +186,11 @@ export const PERIOD_OPTIONS: readonly { value: UiPeriod; label: string; spoken: 
   { value: 'all', label: 'Tudo', spoken: 'Todo o período' },
 ];
 /** "nos últimos 30 dias" / "desde o início" */
-export const periodPhrase = (period: UiPeriod) => (period === 'all' ? 'desde o início' : `nos últimos ${period.slice(0, -1)} dias`);
+export const periodPhrase = (period: UiPeriod) =>
+  period === 'all' ? 'desde o início' : `nos últimos ${period.slice(0, -1)} dias`;
 /** "vs. 30 dias anteriores" / "vs. primeiras 4 semanas" */
-export const compareLabel = (period: UiPeriod) => (period === 'all' ? 'vs. primeiras 4 semanas' : `vs. ${period.slice(0, -1)} dias anteriores`);
+export const compareLabel = (period: UiPeriod) =>
+  period === 'all' ? 'vs. primeiras 4 semanas' : `vs. ${period.slice(0, -1)} dias anteriores`;
 
 // ---- Origins ---------------------------------------------------------------
 
@@ -163,18 +219,35 @@ export function originLabel(source: string, origin?: string): string {
 // ---- Chart summaries (screen-reader text) ---------------------------------------
 
 /** "Peso, últimos 30 dias: média de 7 dias foi de 82,10 kg para 81,30 kg, queda de 0,80 quilos. Meta 78,00 kg." */
-export function lineSummary(metric: AnyMetric, period: UiPeriod, first: number, last: number, opts: { averaged?: boolean; goal?: number } = {}): string {
+export function lineSummary(
+  metric: AnyMetric,
+  period: UiPeriod,
+  first: number,
+  last: number,
+  opts: { averaged?: boolean; goal?: number } = {},
+): string {
   const spoken = PERIOD_OPTIONS.find(p => p.value === period)!.spoken.toLowerCase();
   const what = opts.averaged ? 'a média de 7 dias foi' : 'o valor foi';
   const change = spokenDelta(metric, last - first);
-  return `${METRIC_LABELS[metric].long}, ${spoken}: ${what} de ${fmtValue(metric, first)} para ${fmtValue(metric, last)}, ${change}.` +
-    (opts.goal != null ? ` Meta ${fmtValue(metric, opts.goal)}.` : '');
+  return (
+    `${METRIC_LABELS[metric].long}, ${spoken}: ${what} de ${fmtValue(metric, first)} para ${fmtValue(metric, last)}, ${change}.` +
+    (opts.goal != null ? ` Meta ${fmtValue(metric, opts.goal)}.` : '')
+  );
 }
 
 /** "Passos, últimos 30 dias: média 8.432 passos por dia, mínimo 3.100 passos, máximo 12.050 passos." */
-export function barSummary(metric: UiMetric, period: UiPeriod, mean: number, min: number, max: number, weekly = false): string {
+export function barSummary(
+  metric: UiMetric,
+  period: UiPeriod,
+  mean: number,
+  min: number,
+  max: number,
+  weekly = false,
+): string {
   const spoken = PERIOD_OPTIONS.find(p => p.value === period)!.spoken.toLowerCase();
   const per = metric === 'steps' ? ' por dia' : '';
-  return `${METRIC_LABELS[metric].long}, ${spoken}${weekly ? ', em médias semanais' : ''}: ` +
-    `média ${fmtValue(metric, mean)}${per}, mínimo ${fmtValue(metric, min)}, máximo ${fmtValue(metric, max)}.`;
+  return (
+    `${METRIC_LABELS[metric].long}, ${spoken}${weekly ? ', em médias semanais' : ''}: ` +
+    `média ${fmtValue(metric, mean)}${per}, mínimo ${fmtValue(metric, min)}, máximo ${fmtValue(metric, max)}.`
+  );
 }

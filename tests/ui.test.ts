@@ -3,12 +3,39 @@ process.env.TZ = 'America/Sao_Paulo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  compareLabel, fmtBmi, fmtDate, fmtDelta, fmtKcal, fmtKm, fmtLongDate, fmtPercent, fmtRate, fmtSteps, fmtValue, fmtWeight,
-  originLabel, periodPhrase, spokenDelta, valueParts,
+  compareLabel,
+  fmtBmi,
+  fmtDate,
+  fmtDelta,
+  fmtKcal,
+  fmtKm,
+  fmtLongDate,
+  fmtPercent,
+  fmtRate,
+  fmtSteps,
+  fmtValue,
+  fmtWeight,
+  originLabel,
+  periodPhrase,
+  spokenDelta,
+  valueParts,
 } from '../src/format.ts';
 import {
-  cardVisibility, comparePrevious, completeDays, countScale, deltaVsMean, inPeriod, lineScale, METRIC_DEVICE, parseCount,
-  parseDecimal, seriesChange, stats, trendDirection, validateGoalTarget, weeklyMeans,
+  cardVisibility,
+  comparePrevious,
+  completeDays,
+  countScale,
+  deltaVsMean,
+  inPeriod,
+  lineScale,
+  METRIC_DEVICE,
+  parseCount,
+  parseDecimal,
+  seriesChange,
+  stats,
+  trendDirection,
+  validateGoalTarget,
+  weeklyMeans,
 } from '../src/health/view.ts';
 import { countSamples, insertSamples, migrate } from '../src/storageCore.ts';
 import { memoryDb } from './helpers/sqlite.ts';
@@ -16,10 +43,20 @@ import type { HealthSample, MetricType } from '../src/health/types.ts';
 
 const at = (date: string, time = '12:00') => new Date(`${date}T${time}:00-03:00`).toISOString();
 const day = (base: string, offset: number) => {
-  const d = new Date(`${base}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10);
+  const d = new Date(`${base}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
 };
-const sample = (type: MetricType, date: string, value: number, extra: Partial<HealthSample> = {}): HealthSample =>
-  ({ id: `${type}:${date}:${value}`, type, startAt: at(date), endAt: at(date), value, unit: 'x', source: 'demo', ...extra });
+const sample = (type: MetricType, date: string, value: number, extra: Partial<HealthSample> = {}): HealthSample => ({
+  id: `${type}:${date}:${value}`,
+  type,
+  startAt: at(date),
+  endAt: at(date),
+  value,
+  unit: 'x',
+  source: 'demo',
+  ...extra,
+});
 const now = new Date(at('2026-10-16', '13:00'));
 
 test('numbers use pt-BR, real minus sign and the metric unit', () => {
@@ -68,7 +105,13 @@ test('period filter, stats and comparison with the previous window', () => {
   assert.deepEqual([c.current, c.previous, c.delta], [79, 80, -1]);
   assert.equal(comparePrevious(pts.slice(-40), 'all', now).delta, null, 'first and last 4 weeks overlap');
   assert.equal(comparePrevious(pts, 'all', now).delta, -1);
-  assert.deepEqual(stats([{ date: 'a', value: 2 }, { date: 'b', value: 4 }]), { mean: 3, min: 2, max: 4, first: 2, last: 4, count: 2 });
+  assert.deepEqual(
+    stats([
+      { date: 'a', value: 2 },
+      { date: 'b', value: 4 },
+    ]),
+    { mean: 3, min: 2, max: 4, first: 2, last: 4, count: 2 },
+  );
   assert.equal(seriesChange([{ date: 'a', value: 2 }]), null);
 });
 
@@ -116,18 +159,27 @@ test('goal input validation', () => {
   assert.equal(parseDecimal('abc'), null);
   assert.equal(validateGoalTarget('weight', 'down', null, 80, fmt), 'Digite um número.');
   assert.equal(validateGoalTarget('weight', 'down', 20, 80, fmt), 'Use um valor entre 30 kg e 300 kg.');
-  assert.equal(validateGoalTarget('weight', 'down', 81, 80.3, fmt), 'Para diminuir, o alvo precisa ser menor que o valor atual (80,30 kg).');
+  assert.equal(
+    validateGoalTarget('weight', 'down', 81, 80.3, fmt),
+    'Para diminuir, o alvo precisa ser menor que o valor atual (80,30 kg).',
+  );
   assert.equal(validateGoalTarget('weight', 'down', 78, 80.3, fmt), null);
   assert.equal(parseCount('8.000'), 8000);
   assert.equal(parseCount('8000'), 8000);
   assert.equal(parseCount('8,5'), null);
-  assert.equal(validateGoalTarget('steps', 'up', 500, null, fmtSteps), 'Use um valor entre 1.000 passos e 50.000 passos.');
+  assert.equal(
+    validateGoalTarget('steps', 'up', 500, null, fmtSteps),
+    'Use um valor entre 1.000 passos e 50.000 passos.',
+  );
   assert.equal(validateGoalTarget('steps', 'up', 8000.5, null, fmtSteps), 'Digite um número inteiro de passos.');
   assert.equal(validateGoalTarget('steps', 'up', 10_000, 7500, fmtSteps), null);
 });
 
 test('delta vs. personal mean', () => {
-  const pts = [...Array.from({ length: 10 }, (_, i) => ({ date: day('2026-10-01', i), value: 58 })), { date: '2026-10-16', value: 60 }];
+  const pts = [
+    ...Array.from({ length: 10 }, (_, i) => ({ date: day('2026-10-01', i), value: 58 })),
+    { date: '2026-10-16', value: 60 },
+  ];
   assert.equal(deltaVsMean(pts), 2);
   assert.equal(deltaVsMean([{ date: '2026-10-16', value: 60 }]), null);
 });
@@ -136,28 +188,48 @@ test('countSamples groups by type and source with the newest origin', async () =
   const db = memoryDb();
   await migrate(db);
   await insertSamples(db, [
-    sample('weight', '2026-10-01', 80), sample('weight', '2026-10-02', 79),
+    sample('weight', '2026-10-01', 80),
+    sample('weight', '2026-10-02', 79),
     sample('steps', '2026-10-01', 4000, { source: 'health_connect', origin: 'old.app' }),
     sample('steps', '2026-10-03', 4200, { source: 'health_connect', origin: 'com.sec.android.app.shealth' }),
   ]);
   const counts = await countSamples(db);
-  assert.deepEqual(counts.map(c => [c.type, c.source, c.count, c.origin]),
-    [['steps', 'health_connect', 2, 'com.sec.android.app.shealth'], ['weight', 'demo', 2, null]]);
+  assert.deepEqual(
+    counts.map(c => [c.type, c.source, c.count, c.origin]),
+    [
+      ['steps', 'health_connect', 2, 'com.sec.android.app.shealth'],
+      ['weight', 'demo', 2, null],
+    ],
+  );
   assert.equal(counts[0].lastAt, at('2026-10-03'));
 });
 
 test('chart summaries read as sentences', async () => {
   const { lineSummary, barSummary } = await import('../src/format.ts');
-  assert.equal(lineSummary('weight', '30d', 82.1, 81.3, { averaged: true, goal: 78 }),
-    'Peso, últimos 30 dias: a média de 7 dias foi de 82,10 kg para 81,30 kg, queda de 0,80 quilos. Meta 78,00 kg.');
-  assert.equal(barSummary('steps', '30d', 8432, 3100, 12050, true),
-    'Passos, últimos 30 dias, em médias semanais: média 8.432 passos por dia, mínimo 3.100 passos, máximo 12.050 passos.');
-  assert.equal(lineSummary('bmi', '90d', 24.6, 24.1), 'Índice de massa corporal (IMC), últimos 90 dias: o valor foi de 24,6 para 24,1, queda de 0,5 pontos.');
+  assert.equal(
+    lineSummary('weight', '30d', 82.1, 81.3, { averaged: true, goal: 78 }),
+    'Peso, últimos 30 dias: a média de 7 dias foi de 82,10 kg para 81,30 kg, queda de 0,80 quilos. Meta 78,00 kg.',
+  );
+  assert.equal(
+    barSummary('steps', '30d', 8432, 3100, 12050, true),
+    'Passos, últimos 30 dias, em médias semanais: média 8.432 passos por dia, mínimo 3.100 passos, máximo 12.050 passos.',
+  );
+  assert.equal(
+    lineSummary('bmi', '90d', 24.6, 24.1),
+    'Índice de massa corporal (IMC), últimos 90 dias: o valor foi de 24,6 para 24,1, queda de 0,5 pontos.',
+  );
 });
 
 test('goal reached date', async () => {
   const { goalReachedAt } = await import('../src/health/view.ts');
   const goal = { id: 'g', type: 'weight' as const, target: 78, direction: 'down' as const, startAt: at('2026-10-01') };
-  assert.equal(goalReachedAt(goal, [{ date: '2026-09-30', value: 77 }, { date: '2026-10-05', value: 79 }, { date: '2026-10-09', value: 78 }]), '2026-10-09');
+  assert.equal(
+    goalReachedAt(goal, [
+      { date: '2026-09-30', value: 77 },
+      { date: '2026-10-05', value: 79 },
+      { date: '2026-10-09', value: 78 },
+    ]),
+    '2026-10-09',
+  );
   assert.equal(goalReachedAt({ ...goal, direction: 'keep' }, [{ date: '2026-10-09', value: 78 }]), null);
 });
