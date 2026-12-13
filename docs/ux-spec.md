@@ -598,7 +598,7 @@ Tipos `UiMetric = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat' 
 
 O conteúdo e a lógica do `App.tsx` original vão sem mudanças de comportamento para o cartão de captura (`src/screens/WeighCard.tsx`). O cartão só aparece com a **balança conectada**; desconectada, Métricas › Peso mostra o histórico e a linha "Balança desconectada · histórico preservado" com o link "Conectar em Ajustes" → `Settings {section:'connections'}`.
 
-- Se mantêm: `useScale`, `canSave`, a trava `savingLock`, a validade de 8 s (`fresh`), o relógio de 1 s e o pacote de diagnóstico hex.
+- Se mantêm: `useScale`, `canSave`, a trava `savingLock`, a leitura estável travada na sessão (`mergeSample`; só leituras instáveis expiram em 8 s, via `fresh`), o relógio de 1 s e o pacote de diagnóstico hex.
 - **Textos idênticos:**
   - rótulos: "PESAGEM SIMULADA" / "CAPTURA EM ANDAMENTO" / "BALANÇA YODA1"
   - "Leitura expirada. Aguarde um novo sinal da balança."

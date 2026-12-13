@@ -25,8 +25,12 @@ export function parseC0(bytes: Uint8Array): Reading | null {
     impedanceRaw: bytes[4] * 256 + bytes[5], parserVersion: PARSER_VERSION };
 }
 export type Sample = Reading & { source?: 'bluetooth' | 'demo'; receivedAt: string; deviceId: string; sessionId: string };
-export function canSave(sample: Sample | null, sessionId: string | null, now: number): sample is Sample {
-  if (!sample || !sessionId || sample.sessionId !== sessionId || !sample.stable) return false;
-  const age = now - Date.parse(sample.receivedAt);
-  return age >= 0 && age <= 8000;
+/** A stable reading stays savable for the whole capture session (stop/timeout clears it). */
+export function canSave(sample: Sample | null, sessionId: string | null): sample is Sample {
+  return !!sample && !!sessionId && sample.sessionId === sessionId && sample.stable;
+}
+/** Unstable packets the scale keeps sending after stabilizing must not replace the stable reading,
+ *  or the save button flickers. A newer stable packet (or another session) does replace it. */
+export function mergeSample(prev: Sample | null, next: Sample): Sample {
+  return prev && prev.stable && !next.stable && prev.sessionId === next.sessionId ? prev : next;
 }

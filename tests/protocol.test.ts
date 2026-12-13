@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseC0, canSave, type Sample } from '../src/protocol.ts';
+import { parseC0, canSave, mergeSample, type Sample } from '../src/protocol.ts';
 const bytes = () => Uint8Array.from(Buffer.from('C0351CD9138800002550E45270E3BA', 'hex'));
 test('reference packet matches 73.85 kg and device', () => {
   const result = parseC0(bytes())!;
@@ -23,12 +23,22 @@ test('decodes stability, resolution and all units', () => {
     b[8] = attr; assert.ok(Math.abs(parseC0(b)!.weightKg - expected) < 0.000001);
   }
 });
-test('save requires fresh stable current session; same weight in new session allowed', () => {
+test('save requires stable reading of the current session; same weight in new session allowed', () => {
   const sample: Sample = {...parseC0(bytes())!, deviceId:'test', sessionId:'one', receivedAt:new Date(10000).toISOString()};
-  assert.equal(canSave(sample, 'one', 11000), true);
-  assert.equal(canSave(sample, 'one', 19000), false);
-  assert.equal(canSave(sample, null, 11000), false);
-  assert.equal(canSave(sample, 'two', 11000), false);
-  assert.equal(canSave({...sample, stable:false}, 'one', 11000), false);
-  assert.equal(canSave({...sample, sessionId:'two'}, 'two', 11000), true);
+  assert.equal(canSave(sample, 'one'), true);
+  assert.equal(canSave(sample, null), false);
+  assert.equal(canSave(sample, 'two'), false);
+  assert.equal(canSave({...sample, stable:false}, 'one'), false);
+  assert.equal(canSave({...sample, sessionId:'two'}, 'two'), true);
+});
+test('stable reading is kept against later unstable packets of the same session', () => {
+  const stable: Sample = {...parseC0(bytes())!, deviceId:'test', sessionId:'one', receivedAt:new Date(10000).toISOString()};
+  const unstable: Sample = {...stable, stable:false, weightKg:70, receivedAt:new Date(11000).toISOString()};
+  assert.equal(mergeSample(null, unstable), unstable);
+  assert.equal(mergeSample(unstable, stable), stable);
+  assert.equal(mergeSample(stable, unstable), stable);
+  const newer: Sample = {...stable, weightKg:74, receivedAt:new Date(12000).toISOString()};
+  assert.equal(mergeSample(stable, newer), newer);
+  const other: Sample = {...unstable, sessionId:'two'};
+  assert.equal(mergeSample(stable, other), other);
 });

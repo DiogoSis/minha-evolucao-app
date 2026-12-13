@@ -12,7 +12,7 @@ Você é o engenheiro de frontend do **Minha evolução**, um app Android pessoa
 - **Não altere o comportamento da captura da balança:**
   - a trava `savingLock`
   - `canSave` (`src/protocol.ts`)
-  - a validade de 8 s da leitura
+  - a leitura estável travada na sessão (`mergeSample`; só leituras instáveis expiram em 8 s)
   - parar a captura ao salvar
 - **Aparência:**
   - Siga `docs/ux-spec.md`.

@@ -1,5 +1,6 @@
-// Scale capture card (moved from the original App.tsx). Do NOT change: savingLock, canSave, the 8 s
-// freshness window, scale.stop() when saving, and the status texts.
+// Scale capture card (moved from the original App.tsx). Do NOT change: savingLock, canSave, scale.stop()
+// when saving, and the status texts. A stable reading stays savable for the whole session; only
+// unstable readings expire after 8 s.
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
@@ -26,7 +27,7 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
   };
   useEffect(() => { void refresh(); const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const save = async () => {
-    if (savingLock.current || !ready || !canSave(scale.sample, scale.sessionId, Date.now())) return;
+    if (savingLock.current || !ready || !canSave(scale.sample, scale.sessionId)) return;
     savingLock.current = true; setSaving(true);
     const captured = scale.sample;
     scale.stop('Salvando pesagem…');
@@ -35,7 +36,7 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
     catch { Alert.alert('Não foi possível salvar', 'Inicie uma nova captura e tente novamente.'); scale.stop(); }
     finally { savingLock.current = false; setSaving(false); }
   };
-  const fresh = scale.sample && now - Date.parse(scale.sample.receivedAt) <= 8000;
+  const fresh = scale.sample && (scale.sample.stable || now - Date.parse(scale.sample.receivedAt) <= 8000);
   const shown = fresh && scale.sample ? weight(scale.sample.weightKg) : null;
   return <View style={styles.card}>
     <Text ref={ref} accessibilityRole="header" style={type.label}>{isDemo ? 'PESAGEM SIMULADA' : scale.sessionId ? 'CAPTURA EM ANDAMENTO' : 'BALANÇA YODA1'}</Text>
@@ -43,7 +44,7 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
       <Text maxFontSizeMultiplier={maxScale.hero} style={type.hero}>{shown ?? '—'}</Text><Text style={styles.unit}>kg</Text>
     </View>
     <Text accessibilityLiveRegion="polite" style={styles.message}>{scale.sample && !fresh ? 'Leitura expirada. Aguarde um novo sinal da balança.' : scale.message}</Text>
-    <Button title={saving ? 'Salvando…' : 'Salvar pesagem'} onPress={() => void save()} disabled={saving || !ready || !canSave(scale.sample, scale.sessionId, now)} />
+    <Button title={saving ? 'Salvando…' : 'Salvar pesagem'} onPress={() => void save()} disabled={saving || !ready || !canSave(scale.sample, scale.sessionId)} />
     <Button secondary title={scale.busy ? 'Preparando…' : scale.sessionId ? (isDemo ? 'Parar simulação' : 'Parar captura') : (isDemo ? 'Simular pesagem' : 'Iniciar captura')} disabled={scale.busy || saving}
       onPress={() => scale.sessionId ? scale.stop() : void scale.start()} />
     {dbError ? <View><Text accessibilityLiveRegion="polite" style={[styles.message, { marginTop: space.lg }]}>{dbError}</Text><Button secondary title="Tentar novamente" onPress={() => void refresh()} /></View> : null}

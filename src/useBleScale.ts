@@ -3,7 +3,7 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { BleManager, ScanMode, State } from 'react-native-ble-plx';
 import { toByteArray } from 'base64-js';
 import { randomUUID } from 'expo-crypto';
-import { parseC0, SCALE_ADDRESS, type Sample } from './protocol';
+import { mergeSample, parseC0, SCALE_ADDRESS, type Sample } from './protocol';
 export function useBleScale() {
   const manager = useRef<BleManager | null>(null);
   const active = useRef<string | null>(null);
@@ -53,8 +53,12 @@ export function useBleScale() {
         try {
           const parsed = parseC0(toByteArray(device.manufacturerData));
           if (!parsed || parsed.embeddedAddress !== SCALE_ADDRESS) return;
-          setSample({ ...parsed, source: 'bluetooth', deviceId: device.id, receivedAt: new Date().toISOString(), sessionId: id });
-          setMessage(parsed.stable ? 'Peso estável. Confira o visor e salve sua pesagem.' : 'Medindo… Aguarde o peso estabilizar.');
+          const next: Sample = { ...parsed, source: 'bluetooth', deviceId: device.id, receivedAt: new Date().toISOString(), sessionId: id };
+          setSample(prev => {
+            const merged = mergeSample(prev, next);
+            setMessage(merged.stable ? 'Peso estável. Confira o visor e salve sua pesagem.' : 'Medindo… Aguarde o peso estabilizar.');
+            return merged;
+          });
         } catch { /* Ignore advertisements with invalid Base64 or an unknown format. */ }
       });
     } catch (error) { stop(error instanceof Error ? error.message : 'Não foi possível iniciar a captura.'); }

@@ -57,9 +57,11 @@ export function GoalFormScreen({ route, navigation }: NativeStackScreenProps<Roo
     finally { setSaving(false); }
   };
   const remove = () => existing && Alert.alert('Remover meta?', `A meta de ${METRIC_LABELS[metric].short.toLowerCase()} será removida. Seus registros continuam salvos.`, [
-    { text: 'Cancelar', style: 'cancel' }, { text: 'Remover', style: 'destructive', onPress: async () => {
-      try { await deleteGoal(existing.id); navigation.goBack(); } catch { Alert.alert('Não foi possível remover a meta', 'Tente novamente.'); }
-    } }]);
+    { text: 'Cancelar', style: 'cancel' }, {
+      text: 'Remover', style: 'destructive', onPress: async () => {
+        try { await deleteGoal(existing.id); navigation.goBack(); } catch { Alert.alert('Não foi possível remover a meta', 'Tente novamente.'); }
+      }
+    }]);
 
   const deadlines: { value: Deadline; label: string }[] = [
     ...(existing?.deadline ? [{ value: 'keep' as const, label: `Até ${fmtDayMonth(existing.deadline)}` }] : []),
