@@ -1,6 +1,6 @@
-// Composes the data hooks with the pure helpers of src/health/view.ts and body.ts for one metric.
+// One metric ready for the screens: daily series, 7-day average, stats and comparison (domain/series, comparison, body).
 import { useMemo } from 'react';
-import { useSamples } from '../health/useHealth';
+import { useSamples } from './useData';
 import {
   completeDays,
   type DailyPoint,

@@ -1,7 +1,7 @@
 // Deterministic demo data (Expo Go): same calendar date → same values, so re-syncing never duplicates.
-import { DAY_MS, localDayKey } from '../domain/dates.ts';
+import { DAY_MS, localDayKey } from '../../domain/dates.ts';
 import type { HealthSource } from './source.ts';
-import { type HealthSample, METRIC_UNITS, type MetricType, type StepsData } from '../domain/types.ts';
+import { type HealthSample, METRIC_UNITS, type MetricType, type StepsData } from '../../domain/types.ts';
 
 const DEMO_METRICS: MetricType[] = ['weight', 'steps'];
 

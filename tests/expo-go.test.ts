@@ -7,6 +7,11 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 const realRequire = createRequire(import.meta.url);
+/** Import specifiers (as written in src/platform/scale/useScale.ts) → source file. */
+const files: Record<string, string> = {
+  '../../app/runtime': '../src/app/runtime.ts',
+  './useScale': '../src/platform/scale/useScale.ts',
+};
 function load(environment: string) {
   const modules = new Map<string, { exports: Record<string, unknown> }>();
   let bluetoothLoads = 0;
@@ -25,9 +30,9 @@ function load(environment: string) {
       if (environment === 'storeClient') throw new Error('BLE native module is unavailable in Expo Go');
       return { useBleScale: bluetoothHook };
     }
-    if (id !== './runtime' && id !== './useScale') return realRequire(id);
+    if (!(id in files)) return realRequire(id);
     if (modules.has(id)) return modules.get(id)!.exports;
-    const source = readFileSync(new URL(`../src/${id.slice(2)}.ts`, import.meta.url), 'utf8');
+    const source = readFileSync(new URL(files[id], import.meta.url), 'utf8');
     const { outputText } = ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     });

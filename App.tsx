@@ -10,13 +10,13 @@ import type { RootParams, TabParams } from './src/navigation';
 import { PeriodProvider } from './src/PeriodContext';
 import { EvolutionScreen } from './src/screens/EvolutionScreen';
 import { GoalFormScreen } from './src/screens/GoalFormScreen';
-import { useConnections } from './src/health/useHealth';
 import { MetricsScreen } from './src/screens/MetricsScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { PrivacyScreen } from './src/screens/PrivacyScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { colors } from './src/theme';
+import { useConnections } from './src/hooks/useData';
 
 const Tab = createBottomTabNavigator<TabParams>();
 const Stack = createNativeStackNavigator<RootParams>();

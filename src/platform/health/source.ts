@@ -1,4 +1,4 @@
-import type { HealthSample, MetricType, SampleSource } from '../domain/types.ts';
+import type { HealthSample, MetricType, SampleSource } from '../../domain/types.ts';
 
 export type Availability =
   | { available: true }
@@ -17,6 +17,10 @@ export class HealthSourceError extends Error {
     this.kind = kind;
   }
 }
+
+/** True for errors thrown by a HealthSource (their message is pt-BR and safe to show). */
+export const isHealthSourceError = (error: unknown): error is HealthSourceError =>
+  error instanceof Error && error.name === 'HealthSourceError';
 
 export interface HealthSource {
   /** Stored in samples.source and used as the sync_state key. */

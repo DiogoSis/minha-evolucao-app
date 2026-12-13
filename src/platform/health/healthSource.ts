@@ -1,4 +1,4 @@
-import { isDemo } from '../runtime';
+import { isDemo } from '../../app/runtime';
 import { demoHealthSource } from './demoHealthSource';
 import type { HealthSource } from './source';
 

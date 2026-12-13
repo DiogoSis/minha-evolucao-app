@@ -1,8 +1,8 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { getConnections, getProfile, listAllSamples, listGoals, listSamples, listSyncStates } from '../data/store';
-import type { MetricType } from '../domain/types';
-import { backupFileName, backupToJson, buildBackup, csvFileName, samplesToCsv } from '../domain/export';
+import { getConnections, getProfile, listAllSamples, listGoals, listSamples, listSyncStates } from '../../data/store';
+import type { MetricType } from '../../domain/types';
+import { backupFileName, backupToJson, buildBackup, csvFileName, samplesToCsv } from '../../domain/export';
 
 async function share(name: string, content: string, mimeType: string, dialogTitle: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync()))

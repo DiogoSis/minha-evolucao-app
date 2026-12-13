@@ -1,4 +1,4 @@
-import { isDemo } from './runtime';
+import { isDemo } from '../../app/runtime';
 import { useDemoScale } from './useDemoScale';
 import type { useBleScale } from './useBleScale';
 

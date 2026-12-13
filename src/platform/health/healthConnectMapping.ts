@@ -1,5 +1,5 @@
-import { localDayKey, startOfLocalDay } from '../domain/dates.ts';
-import { type HealthSample, METRIC_UNITS, type StepsData } from '../domain/types.ts';
+import { localDayKey, startOfLocalDay } from '../../domain/dates.ts';
+import { type HealthSample, METRIC_UNITS, type StepsData } from '../../domain/types.ts';
 // Pure conversion of Health Connect aggregates → HealthSample. No native imports (tested in Node).
 
 /** One bucket of aggregateGroupByPeriod('Steps', DAYS × 1). Times are zone-less LocalDateTime strings. */

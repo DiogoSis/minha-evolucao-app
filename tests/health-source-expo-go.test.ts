@@ -7,9 +7,10 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 const realRequire = createRequire(import.meta.url);
+/** Import specifiers (as written in src/platform/health/healthSource.ts) → source file. */
 const files: Record<string, string> = {
-  '../runtime': '../src/runtime.ts',
-  './healthSource': '../src/health/healthSource.ts',
+  '../../app/runtime': '../src/app/runtime.ts',
+  './healthSource': '../src/platform/health/healthSource.ts',
 };
 
 function load(environment: string) {

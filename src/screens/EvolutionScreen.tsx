@@ -22,20 +22,10 @@ import {
   periodPhrase,
   valueParts,
 } from '../format';
-import { useGoals, useInsights, useProfile, useSampleCounts, useSync } from '../health/useHealth';
 import { openSettings, useAppNavigation } from '../navigation';
 import { usePeriod } from '../PeriodContext';
 import { colors, metricColor, space, type } from '../theme';
-import {
-  formatterFor,
-  GoalProgressFor,
-  historyText,
-  toChart,
-  useVisibility,
-  useWatchState,
-  watchEmptyText,
-} from './shared';
-import { bodyData, useMetricData } from './useMetricData';
+import { formatterFor, GoalProgressFor, historyText, toChart, watchEmptyText } from './shared';
 import {
   ESTIMATE_DISCLAIMER,
   healthyWeightRange,
@@ -48,6 +38,10 @@ import {
   strideM,
 } from '../domain/body';
 import { trendDirection } from '../domain/comparison';
+import { useGoals, useInsights, useProfile, useSampleCounts } from '../hooks/useData';
+import { useSync } from '../hooks/useSync';
+import { useVisibility, useWatchState } from '../hooks/useDevices';
+import { bodyData, useMetricData } from '../hooks/useMetricData';
 
 /** IMC, % gordura, massa magra and TMB over the period, computed from the weight series + profile. */
 function CompositionCard({ weight }: { weight: ReturnType<typeof useMetricData> }) {

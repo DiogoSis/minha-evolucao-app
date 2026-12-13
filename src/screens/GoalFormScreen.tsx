@@ -8,11 +8,9 @@ import { Button, LinkButton } from '../components/Button';
 import { MetricChips, screenStyles } from '../components/Layout';
 import { Segmented } from '../components/Segmented';
 import { METRIC_LABELS, fmtDayMonth } from '../format';
-import { useGoals } from '../health/useHealth';
 import type { RootParams } from '../navigation';
 import { colors, radius, space, touch, type } from '../theme';
 import { formatterFor } from './shared';
-import { useMetricData } from './useMetricData';
 import {
   deadlineAfter,
   DEFAULT_DIRECTION,
@@ -21,6 +19,8 @@ import {
   parseDecimal,
   validateGoalTarget,
 } from '../domain/goals';
+import { useGoals } from '../hooks/useData';
+import { useMetricData } from '../hooks/useMetricData';
 
 type Deadline = 'keep' | 'none' | 1 | 3 | 6;
 

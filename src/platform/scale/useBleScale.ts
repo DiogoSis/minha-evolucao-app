@@ -3,7 +3,7 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { BleManager, ScanMode, State } from 'react-native-ble-plx';
 import { toByteArray } from 'base64-js';
 import { randomUUID } from 'expo-crypto';
-import { mergeSample, parseC0, type Sample, SCALE_ADDRESS } from './domain/scale/protocol';
+import { mergeSample, parseC0, type Sample, SCALE_ADDRESS } from '../../domain/scale/protocol';
 export function useBleScale() {
   const manager = useRef<BleManager | null>(null);
   const active = useRef<string | null>(null);

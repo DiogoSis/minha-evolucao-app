@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { METRIC_LABELS } from '../format';
-import { isDemo } from '../runtime';
+import { isDemo } from '../app/runtime';
 import { colors, metricColor, radius, space, type } from '../theme';
 import type { BodyMetric, MetricType } from '../domain/types';
 

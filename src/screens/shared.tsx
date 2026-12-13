@@ -1,13 +1,12 @@
-// Helpers shared by the screens: formatters, chart adapters, device visibility, watch (Health Connect) state and goal progress.
+// Helpers shared by the screens: formatters, chart adapters, device texts and goal progress.
 import { useMemo } from 'react';
 import { GoalProgress } from '../components/GoalProgress';
-import { useConnections, useSampleCounts, useSamples, useSync } from '../health/useHealth';
+import { useSamples } from '../hooks/useData';
+import type { WatchState } from '../hooks/useDevices';
 import { METRIC_LABELS, fmtValue } from '../format';
-import { isDemo } from '../runtime';
 import type { ChartPoint } from '../components/LineChart';
 import { goalProgress, goalReachedAt } from '../domain/goals';
 import { completeDays, type DailyPoint, dailySeries } from '../domain/series';
-import { type CardVisibility, cardVisibility, METRIC_DEVICE } from '../domain/devices';
 import type { BodyMetric, DeviceKind, Goal, MetricType } from '../domain/types';
 import { toDate } from '../domain/dates';
 
@@ -22,40 +21,6 @@ export const DEVICE_LABELS: Record<DeviceKind, string> = { scale: 'Balança', wa
 /** Shown on cards of a device that was disconnected but still has saved data. */
 export const historyText = (device: DeviceKind) =>
   `${DEVICE_LABELS[device]} desconectad${device === 'scale' ? 'a' : 'o'} · histórico preservado`;
-
-/**
- * Whether a metric's card shows: 'active' (device connected), 'history' (disconnected, data kept) or 'hidden'.
- * While the first reads are in progress a disconnected metric stays hidden, so cards don't flash.
- */
-export function useVisibility(metric: MetricType): {
-  visibility: CardVisibility;
-  connected: boolean;
-  hasData: boolean;
-  loading: boolean;
-} {
-  const connections = useConnections();
-  const counts = useSampleCounts();
-  const connected = !!connections.data?.[METRIC_DEVICE[metric]];
-  const hasData = counts.data.some(c => c.type === metric && c.count > 0);
-  return {
-    visibility: cardVisibility(connected, hasData),
-    connected,
-    hasData,
-    loading: connections.loading || counts.loading,
-  };
-}
-
-export type WatchState = 'ok' | 'unavailable' | 'no_permission' | 'no_data';
-/** Whether the watch data can be expected: Health Connect available, permitted and already delivering. */
-export function useWatchState(): WatchState {
-  const sync = useSync();
-  const counts = useSampleCounts();
-  if (isDemo) return 'ok';
-  if (sync.availability && !sync.availability.available) return 'unavailable';
-  if (sync.granted && sync.granted.length === 0) return 'no_permission';
-  if (!counts.loading && !counts.data.some(c => c.source === 'health_connect')) return 'no_data';
-  return 'ok';
-}
 
 /** Card text for an empty watch metric, by state. */
 export function watchEmptyText(state: WatchState, fallback: string): string {

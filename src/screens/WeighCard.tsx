@@ -1,12 +1,12 @@
 // Scale capture card (moved from the original App.tsx). Do NOT change: savingLock, canSave, scale.stop()
 // when saving, and the status texts. A stable reading stays savable for the whole session; only
 // unstable readings expire after 8 s.
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { useScale } from '../useScale';
-import { isDemo } from '../runtime';
-import { openStorage, saveWeighing } from '../data/store';
+import { useScale } from '../platform/scale/useScale';
+import { isDemo } from '../app/runtime';
+import { useSampleActions } from '../hooks/useData';
 import { colors, maxScale, radius, space, type } from '../theme';
 import { canSave } from '../domain/scale/protocol';
 
@@ -15,13 +15,14 @@ const weight = (value: number) => value.toLocaleString('pt-BR', { minimumFractio
 /** The ref points at the card title, so screen readers can be moved to the capture. */
 export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
   const scale = useScale();
+  const { openStorage, saveWeighing } = useSampleActions();
   const [now, setNow] = useState(Date.now());
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [dbError, setDbError] = useState('');
   const [details, setDetails] = useState(false);
   const savingLock = useRef(false);
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     try {
       await openStorage();
       setReady(true);
@@ -30,12 +31,12 @@ export const WeighCard = forwardRef<Text>(function WeighCard(_, ref) {
       setReady(false);
       setDbError('Não foi possível abrir o histórico. Tente novamente.');
     }
-  };
+  }, [openStorage]);
   useEffect(() => {
     void refresh();
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [refresh]);
   const save = async () => {
     if (savingLock.current || !ready || !canSave(scale.sample, scale.sessionId)) return;
     savingLock.current = true;

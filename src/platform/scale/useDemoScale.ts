@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { randomUUID } from 'expo-crypto';
-import { mergeSample, parseC0, type Sample } from './domain/scale/protocol';
+import { mergeSample, parseC0, type Sample } from '../../domain/scale/protocol';
 
 const reference = Uint8Array.of(0xc0, 0x35, 0x1c, 0xd9, 0x13, 0x88, 0, 0, 0x25, 0x50, 0xe4, 0x52, 0x70, 0xe3, 0xba);
 

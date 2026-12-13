@@ -32,14 +32,11 @@ import {
   originLabel,
   periodPhrase,
 } from '../format';
-import { useGoals, useProfile, useSync } from '../health/useHealth';
 import { openSettings, useAppNavigation, type ScreenMetric, type TabParams } from '../navigation';
 import { usePeriod } from '../PeriodContext';
-import { isDemo } from '../runtime';
-import { deleteSample } from '../data/store';
+import { isDemo } from '../app/runtime';
 import { colors, metricColor, space, type } from '../theme';
-import { formatterFor, GoalProgressFor, historyText, toChart, useVisibility, useWatchState } from './shared';
-import { bodyData, useMetricData } from './useMetricData';
+import { formatterFor, GoalProgressFor, historyText, toChart } from './shared';
 import { WeighCard } from './WeighCard';
 import {
   BMI_DISCLAIMER,
@@ -56,6 +53,10 @@ import {
 import { comparePeriods, trendDirection } from '../domain/comparison';
 import { dayKey } from '../domain/dates';
 import { weeklyMeans } from '../domain/series';
+import { useGoals, useProfile, useSampleActions } from '../hooks/useData';
+import { useSync } from '../hooks/useSync';
+import { useVisibility, useWatchState } from '../hooks/useDevices';
+import { bodyData, useMetricData } from '../hooks/useMetricData';
 
 const PAGE = 50;
 const DELETABLE = new Set(['scale', 'manual', 'demo']);
@@ -81,6 +82,7 @@ const stepsOrigins = (sample: HealthSample) => {
 };
 
 function HistoryRow({ metric, sample, today }: { metric: MetricType; sample: HealthSample; today: string }) {
+  const { deleteSample } = useSampleActions();
   const steps = metric === 'steps';
   const day = dayKey(sample.startAt);
   const when = steps

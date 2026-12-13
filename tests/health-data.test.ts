@@ -1,10 +1,10 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLocalDateTime, stepsDayToSample } from '../src/health/healthConnectMapping.ts';
-import { demoHealthSource, demoSamplesForDay, generateDemoSamples } from '../src/health/demoHealthSource.ts';
-import { syncHealth, syncWindowStart, type SyncStore } from '../src/health/sync.ts';
-import { HealthSourceError, type HealthSource } from '../src/health/source.ts';
+import { parseLocalDateTime, stepsDayToSample } from '../src/platform/health/healthConnectMapping.ts';
+import { demoHealthSource, demoSamplesForDay, generateDemoSamples } from '../src/platform/health/demoHealthSource.ts';
+import { syncHealth, syncWindowStart, type SyncStore } from '../src/sync/syncHealth.ts';
+import { HealthSourceError, type HealthSource } from '../src/platform/health/source.ts';
 import { dailySeries, slope } from '../src/domain/series.ts';
 import type { HealthSample, SampleSource } from '../src/domain/types.ts';
 

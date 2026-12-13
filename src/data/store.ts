@@ -3,7 +3,7 @@
 import * as SQLite from 'expo-sqlite';
 import type { Sample } from '../domain/scale/protocol';
 import type { Connections, Goal, HealthSample, MetricType, Profile, SampleSource } from '../domain/types';
-import { isDemo } from '../runtime';
+import { isDemo } from '../app/runtime';
 import { emitDataChanged } from './events';
 import { migrate } from './migrations';
 import { deleteGoalById, queryGoals, upsertGoal } from './repositories/goals';

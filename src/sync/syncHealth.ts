@@ -1,6 +1,6 @@
 // Incremental sync, pure apart from the injected store (tested in Node with fakes).
 import { DAY_MS } from '../domain/dates.ts';
-import type { HealthSource } from './source.ts';
+import { isHealthSourceError, type HealthSource } from '../platform/health/source.ts';
 import type { HealthSample, SampleSource } from '../domain/types.ts';
 
 /** imported = rows inserted or changed (store.saveSamples upserts; today's step total grows during the day). */
@@ -41,10 +41,9 @@ export async function syncHealth(source: HealthSource, store: SyncStore, now: Da
     await store.setSyncState(source.id, syncedAt);
     return { imported, syncedAt, from: from.toISOString() };
   } catch (error) {
-    const message =
-      error instanceof Error && error.name === 'HealthSourceError'
-        ? error.message
-        : 'Não foi possível sincronizar agora. Verifique se o Health Connect está instalado e tente de novo.';
+    const message = isHealthSourceError(error)
+      ? error.message
+      : 'Não foi possível sincronizar agora. Verifique se o Health Connect está instalado e tente de novo.';
     return { imported: 0, error: message };
   }
 }
