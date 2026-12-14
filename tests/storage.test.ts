@@ -65,7 +65,7 @@ test('migration copies measurements into samples, keeps the old table and is ide
     [['bad', '2026-10-03T10:00:00.000Z', 'not json']],
   );
   const first = await migrate(db);
-  assert.deepEqual(first, { from: 0, to: 2, copied: 2 });
+  assert.deepEqual(first, { from: 0, to: 3, copied: 2 });
   const samples = await querySamples(db, 'weight');
   assert.deepEqual(
     samples.map(s => [s.id, s.value, s.source]),
@@ -77,20 +77,20 @@ test('migration copies measurements into samples, keeps the old table and is ide
   assert.equal((samples[0].data as Measurement).rawHex, 'C0 35 1C D9');
   assert.equal((samples[0].data as Measurement).impedanceRaw, 5000);
   assert.equal((db.raw.prepare('SELECT COUNT(*) AS n FROM measurements').get() as { n: number }).n, 3);
-  assert.equal((db.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 2);
+  assert.equal((db.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 3);
   assert.deepEqual(await readConnections(db), { scale: true, watch: false }, 'scale weighings → scale connected');
-  assert.deepEqual(await migrate(db), { from: 2, to: 2, copied: 0 });
+  assert.deepEqual(await migrate(db), { from: 3, to: 3, copied: 0 });
   assert.equal((await querySamples(db, 'weight')).length, 2);
   assert.ok(db.raw.prepare("SELECT name FROM sqlite_master WHERE name = 'samples_type_start'").get());
 });
 
 test('migration on a fresh database creates every table', async () => {
   const db = memoryDb();
-  assert.deepEqual(await migrate(db), { from: 0, to: 2, copied: 0 });
+  assert.deepEqual(await migrate(db), { from: 0, to: 3, copied: 0 });
   const tables = (
     db.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]
   ).map(r => r.name);
-  assert.deepEqual(tables, ['goals', 'measurements', 'samples', 'settings', 'sync_state']);
+  assert.deepEqual(tables, ['daily_log', 'goals', 'measurements', 'samples', 'settings', 'sync_state']);
   assert.equal(await readConnections(db), null, 'fresh install → onboarding');
   assert.deepEqual(await readProfile(db), EMPTY_PROFILE);
 });
@@ -187,7 +187,7 @@ test('migration v1 → v2 infers connections from existing data', async () => {
   ];
   for (const [opts, expected] of cases) {
     const db = await v1Db(opts);
-    assert.deepEqual(await migrate(db), { from: 1, to: 2, copied: 0 });
+    assert.deepEqual(await migrate(db), { from: 1, to: 3, copied: 0 });
     assert.deepEqual(await readConnections(db), expected, JSON.stringify(opts));
   }
 });
@@ -204,9 +204,29 @@ test('migration v2 deletes dropped watch metrics, their goals and every cursor; 
   assert.equal((db.raw.prepare('SELECT COUNT(*) AS n FROM sync_state').get() as { n: number }).n, 0);
   await writeConnections(db, { scale: false, watch: true });
   db.raw.prepare('INSERT INTO sync_state VALUES (?, ?)').run('health_connect', '2026-10-02T10:00:00.000Z');
-  assert.deepEqual(await migrate(db), { from: 2, to: 2, copied: 0 });
+  assert.deepEqual(await migrate(db), { from: 3, to: 3, copied: 0 });
   assert.deepEqual(await readConnections(db), { scale: false, watch: true }, 'a saved choice is never overwritten');
   assert.equal((db.raw.prepare('SELECT COUNT(*) AS n FROM sync_state').get() as { n: number }).n, 1);
+});
+
+test('migration v2 → v3 adds daily_log and keeps samples, goals, settings and cursors', async () => {
+  const db = await v1Db({ scale: true, hcCursor: true });
+  await migrate(db);
+  // Leave the database exactly as app version 2 did.
+  db.raw.exec('DROP TABLE daily_log; PRAGMA user_version = 2;');
+  await writeProfile(db, { heightCm: 175, birthDate: '1990-03-12', sex: 'male' });
+  db.raw.prepare('INSERT INTO sync_state VALUES (?, ?)').run('health_connect', '2026-12-01T10:00:00.000Z');
+  const before = db.raw.prepare('SELECT * FROM samples ORDER BY id').all();
+  assert.deepEqual(await migrate(db), { from: 2, to: 3, copied: 0 });
+  assert.deepEqual(db.raw.prepare('SELECT * FROM samples ORDER BY id').all(), before);
+  assert.deepEqual(
+    (await queryGoals(db)).map(g => g.id),
+    ['gw'],
+  );
+  assert.equal((await readProfile(db)).heightCm, 175);
+  assert.equal((db.raw.prepare('SELECT COUNT(*) AS n FROM sync_state').get() as { n: number }).n, 1);
+  assert.ok(db.raw.prepare("SELECT name FROM sqlite_master WHERE name = 'daily_log'").get());
+  assert.deepEqual(await migrate(db), { from: 3, to: 3, copied: 0 });
 });
 
 test('settings, connections and profile round-trip', async () => {

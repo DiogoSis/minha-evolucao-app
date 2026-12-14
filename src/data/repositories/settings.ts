@@ -1,5 +1,6 @@
 // SQL for the `settings` table (JSON values by key). Pure (tested in Node against node:sqlite).
 import { isDayKey } from '../../domain/dates.ts';
+import { sanitizeNutritionPrefs, type NutritionPrefs } from '../../domain/nutrition/preferences.ts';
 import { EMPTY_PROFILE, type Connections, type Profile } from '../../domain/types.ts';
 import type { SqlDb } from '../sql.ts';
 
@@ -49,4 +50,13 @@ export async function writeProfile(db: SqlDb, profile: Profile): Promise<void> {
     birthDate: profile.birthDate ?? null,
     sex: profile.sex ?? null,
   });
+}
+
+/** Nutrition and routine preferences (defaults when never saved; invalid fields fall back to the default). */
+export async function readNutritionPrefs(db: SqlDb): Promise<NutritionPrefs> {
+  return sanitizeNutritionPrefs(await readSetting(db, 'nutrition'));
+}
+
+export async function writeNutritionPrefs(db: SqlDb, prefs: NutritionPrefs): Promise<void> {
+  await writeSetting(db, 'nutrition', sanitizeNutritionPrefs(prefs));
 }

@@ -4,7 +4,7 @@ import { readSetting, writeConnections } from './repositories/settings.ts';
 import type { SqlDb } from './sql.ts';
 import { legacyRowToSample } from './weighing.ts';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Metric types dropped in v2 (watch now only provides steps). Their samples and goals are deleted by the migration. */
 export const REMOVED_TYPES = ['heart_rate', 'resting_heart_rate', 'hrv', 'stress', 'sleep'] as const;
 
@@ -21,6 +21,12 @@ CREATE TABLE IF NOT EXISTS sync_state (source TEXT PRIMARY KEY NOT NULL, last_sy
 `;
 
 const SCHEMA_V2 = 'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);';
+
+/** One row per local day the person logged something: water (ml) and activities (JSON `[{ sport, minutes }]`). */
+const SCHEMA_V3 = `
+CREATE TABLE IF NOT EXISTS daily_log (
+  day TEXT PRIMARY KEY NOT NULL, water_ml INTEGER NOT NULL DEFAULT 0, activities TEXT NOT NULL DEFAULT '[]');
+`;
 
 const exists = async (db: SqlDb, sql: string) => !!(await db.getFirstAsync(sql));
 
@@ -59,7 +65,15 @@ async function migrateToV2(db: SqlDb): Promise<void> {
     await db.runAsync(`DELETE FROM samples WHERE type IN (${marks})`, ...REMOVED_TYPES);
     await db.runAsync(`DELETE FROM goals WHERE type IN (${marks})`, ...REMOVED_TYPES);
     await db.execAsync('DELETE FROM sync_state');
-    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    await db.execAsync('PRAGMA user_version = 2');
+  });
+}
+
+/** v3: adds `daily_log` (water and the "treinei hoje" checklist). Nothing else changes. */
+async function migrateToV3(db: SqlDb): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.execAsync(SCHEMA_V3);
+    await db.execAsync('PRAGMA user_version = 3');
   });
 }
 
@@ -69,5 +83,6 @@ export async function migrate(db: SqlDb): Promise<{ from: number; to: number; co
   const from = Number(row?.user_version ?? 0);
   const copied = from < 1 ? await migrateToV1(db) : 0;
   if (from < 2) await migrateToV2(db);
+  if (from < 3) await migrateToV3(db);
   return { from, to: Math.max(from, SCHEMA_VERSION), copied };
 }

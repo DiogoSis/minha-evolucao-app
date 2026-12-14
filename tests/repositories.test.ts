@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { migrate } from '../src/data/migrations.ts';
+import { addWaterMl, queryDailyLogs, readDailyLog, writeActivities } from '../src/data/repositories/dailyLog.ts';
 import { deleteGoalById, queryGoals, upsertGoal } from '../src/data/repositories/goals.ts';
+import { readNutritionPrefs, writeNutritionPrefs, writeSetting } from '../src/data/repositories/settings.ts';
+import { DEFAULT_NUTRITION_PREFS } from '../src/domain/nutrition/preferences.ts';
 import { deleteDemoData, deleteSampleById, insertSamples, queryAllSamples } from '../src/data/repositories/samples.ts';
 import { deleteSyncState, querySyncStates, readSyncState, writeSyncState } from '../src/data/repositories/syncState.ts';
 import { weighingToSample } from '../src/data/weighing.ts';
@@ -89,4 +92,62 @@ test('weighingToSample uses the capture session as id', () => {
   assert.equal(s.id, 'session-1');
   assert.equal(s.source, 'scale');
   assert.equal(s.value, 73.85);
+});
+
+test('daily log: water adds up, undo never goes below 0, and an empty day reads as empty', async () => {
+  const db = await freshDb();
+  assert.deepEqual(await readDailyLog(db, '2026-12-13'), { day: '2026-12-13', waterMl: 0, activities: [] });
+  assert.equal(await addWaterMl(db, '2026-12-13', 250), 250);
+  assert.equal(await addWaterMl(db, '2026-12-13', 250), 500);
+  assert.equal(await addWaterMl(db, '2026-12-13', -300), 200);
+  assert.equal(await addWaterMl(db, '2026-12-13', -1000), 0);
+  assert.equal(await addWaterMl(db, '2026-12-14', -250), 0, 'undo on a new day stores 0');
+  await assert.rejects(addWaterMl(db, '13/12/2026', 250), RangeError);
+});
+
+test('daily log: activities are sanitized, replaced, and kept apart from water', async () => {
+  const db = await freshDb();
+  await addWaterMl(db, '2026-12-13', 500);
+  const stored = await writeActivities(db, '2026-12-13', [
+    { sport: 'gym', minutes: 60 },
+    { sport: 'gym', minutes: 30 },
+    { sport: 'chess' as 'gym', minutes: 60 },
+    { sport: 'running', minutes: 0 },
+  ]);
+  assert.deepEqual(stored, [{ sport: 'gym', minutes: 60 }]);
+  assert.deepEqual(await readDailyLog(db, '2026-12-13'), {
+    day: '2026-12-13',
+    waterMl: 500,
+    activities: [{ sport: 'gym', minutes: 60 }],
+  });
+  await writeActivities(db, '2026-12-13', []);
+  assert.deepEqual((await readDailyLog(db, '2026-12-13')).activities, []);
+  await writeActivities(db, '2026-12-11', [{ sport: 'yoga', minutes: 45 }]);
+  db.raw.prepare("INSERT INTO daily_log (day, activities) VALUES ('2026-12-12', 'not json')").run();
+  assert.deepEqual(
+    (await queryDailyLogs(db, '2026-12-11', '2026-12-12')).map(l => [l.day, l.activities.length]),
+    [
+      ['2026-12-11', 1],
+      ['2026-12-12', 0],
+    ],
+  );
+});
+
+test('nutrition preferences: defaults, round-trip and invalid fields', async () => {
+  const db = await freshDb();
+  assert.deepEqual(await readNutritionPrefs(db), DEFAULT_NUTRITION_PREFS);
+  const prefs = {
+    ...DEFAULT_NUTRITION_PREFS,
+    sports: ['gym' as const],
+    weeklySessions: 4,
+    restrictions: ['vegan' as const],
+    remindWater: true,
+  };
+  await writeNutritionPrefs(db, prefs);
+  assert.deepEqual(await readNutritionPrefs(db), prefs);
+  await writeSetting(db, 'nutrition', { meals: 12, cupMl: 300 });
+  const read = await readNutritionPrefs(db);
+  assert.equal(read.meals, 4);
+  assert.equal(read.cupMl, 300);
+  assert.deepEqual(read.sports, []);
 });

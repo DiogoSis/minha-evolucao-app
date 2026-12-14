@@ -58,5 +58,5 @@ export type Sex = 'male' | 'female';
 export type Profile = { heightCm: number | null; birthDate: string | null; sex: Sex | null };
 export const EMPTY_PROFILE: Profile = { heightCm: null, birthDate: null, sex: null };
 
-/** Topics announced after any write, so hooks know what to reload. */
-export type DataTopic = MetricType | 'goals' | 'sync' | 'settings';
+/** Topics announced after any write, so hooks know what to reload. 'daily' = water and activities of a day. */
+export type DataTopic = MetricType | 'goals' | 'sync' | 'settings' | 'daily';

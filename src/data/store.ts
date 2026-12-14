@@ -1,11 +1,14 @@
 // The app's database: opens expo-sqlite, runs the migrations, delegates to the repositories and announces
 // every write with emitDataChanged (hooks reload by topic). All SQL lives in ./repositories.
 import * as SQLite from 'expo-sqlite';
+import type { ActivityEntry, DailyLog } from '../domain/nutrition/activities';
+import type { NutritionPrefs } from '../domain/nutrition/preferences';
 import type { Sample } from '../domain/scale/protocol';
 import type { Connections, Goal, HealthSample, MetricType, Profile, SampleSource } from '../domain/types';
 import { isDemo } from '../app/runtime';
 import { emitDataChanged } from './events';
 import { migrate } from './migrations';
+import { addWaterMl, queryDailyLogs, readDailyLog, writeActivities } from './repositories/dailyLog';
 import { deleteGoalById, queryGoals, upsertGoal } from './repositories/goals';
 import {
   countSamples,
@@ -16,7 +19,14 @@ import {
   querySamples,
   type SampleCount,
 } from './repositories/samples';
-import { readConnections, readProfile, writeConnections, writeProfile } from './repositories/settings';
+import {
+  readConnections,
+  readNutritionPrefs,
+  readProfile,
+  writeConnections,
+  writeNutritionPrefs,
+  writeProfile,
+} from './repositories/settings';
 import {
   deleteSyncState,
   querySyncStates,
@@ -148,4 +158,37 @@ export async function getProfile(): Promise<Profile> {
 export async function saveProfile(profile: Profile): Promise<void> {
   await writeProfile(await db(), profile);
   emitDataChanged(['settings']);
+}
+
+export async function getNutritionPrefs(): Promise<NutritionPrefs> {
+  return readNutritionPrefs(await db());
+}
+
+export async function saveNutritionPrefs(prefs: NutritionPrefs): Promise<void> {
+  await writeNutritionPrefs(await db(), prefs);
+  emitDataChanged(['settings']);
+}
+
+// ---- Daily log (water and the "treinei hoje" checklist) -----------------
+
+/** What was logged on a local day ('YYYY-MM-DD'); empty when nothing. */
+export async function getDailyLog(day: string): Promise<DailyLog> {
+  return readDailyLog(await db(), day);
+}
+
+export async function listDailyLogs(from: string, to: string): Promise<DailyLog[]> {
+  return queryDailyLogs(await db(), from, to);
+}
+
+/** Adds water to the day (negative ml undoes, never below 0). Returns the day's new total. */
+export async function addWater(day: string, ml: number): Promise<number> {
+  const total = await addWaterMl(await db(), day, ml);
+  emitDataChanged(['daily']);
+  return total;
+}
+
+/** Replaces the activities checked on the day. */
+export async function saveActivities(day: string, activities: readonly ActivityEntry[]): Promise<void> {
+  await writeActivities(await db(), day, activities);
+  emitDataChanged(['daily']);
 }
