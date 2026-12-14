@@ -11,6 +11,7 @@ import { DemoBanner, ScreenHeader, SectionHeader, screenStyles } from '../../ui/
 import { space, type } from '../../ui/theme';
 import { ConnectionsSection } from './ConnectionsSection';
 import { DemoSection, ExportList, GoalsList } from './DataSections';
+import { NutritionSection } from './NutritionSection';
 import { ProfileSection } from './ProfileSection';
 import { ReferencesSection } from './ReferencesSection';
 import type { BusyKey } from './types';
@@ -53,6 +54,9 @@ export function SettingsScreen({ route }: BottomTabScreenProps<TabParams, 'Setti
 
         {anchored('profile', 'Perfil')}
         <ProfileSection {...busy} />
+
+        {anchored('nutrition', 'Nutrição e rotina')}
+        <NutritionSection />
 
         <SectionHeader title="Referências" />
         <ReferencesSection profile={profile} lastKg={summary.data?.weight?.value ?? null} />

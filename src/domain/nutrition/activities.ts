@@ -34,6 +34,10 @@ export function assertDayKey(day: string): string {
   return day;
 }
 
+/**
+ * Martial arts use a whole-class average (warm-up, drills and pauses included), between the Compendium's
+ * "slower pace" (5,3) and "moderate pace" (10,3) entries, so a class is not overestimated.
+ */
 export const SPORT_MET: Record<Sport, number> = {
   gym: 5.0,
   running: 9.8,
@@ -41,8 +45,16 @@ export const SPORT_MET: Record<Sport, number> = {
   cycling: 7.5,
   swimming: 7.0,
   football: 7.0,
-  functional: 8.0,
-  fight: 10.0,
+  functional: 6.0,
+  crossfit: 8.0,
+  boxing: 7.8,
+  muay_thai: 8.0,
+  jiu_jitsu: 7.5,
+  judo: 7.5,
+  karate: 7.0,
+  taekwondo: 7.0,
+  capoeira: 6.5,
+  mma: 8.0,
   dance: 5.0,
   yoga: 3.0,
   other: 5.0,

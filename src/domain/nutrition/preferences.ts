@@ -10,7 +10,15 @@ export type Sport =
   | 'swimming'
   | 'football'
   | 'functional'
-  | 'fight'
+  | 'crossfit'
+  | 'boxing'
+  | 'muay_thai'
+  | 'jiu_jitsu'
+  | 'judo'
+  | 'karate'
+  | 'taekwondo'
+  | 'capoeira'
+  | 'mma'
   | 'dance'
   | 'yoga'
   | 'other';
@@ -43,19 +51,14 @@ export type NutritionPrefs = {
 };
 
 export const ROUTINES: readonly Routine[] = ['sitting', 'standing', 'physical'];
-export const SPORTS: readonly Sport[] = [
-  'gym',
-  'running',
-  'walking',
-  'cycling',
-  'swimming',
-  'football',
-  'functional',
-  'fight',
-  'dance',
-  'yoga',
-  'other',
+/** Sports offered in Ajustes and in the daily checklist, grouped for display. */
+export const SPORT_GROUPS: readonly { title: string; sports: readonly Sport[] }[] = [
+  { title: 'Academia e treino', sports: ['gym', 'functional', 'crossfit'] },
+  { title: 'Lutas', sports: ['boxing', 'muay_thai', 'jiu_jitsu', 'judo', 'karate', 'taekwondo', 'capoeira', 'mma'] },
+  { title: 'Esportes e aeróbicos', sports: ['running', 'walking', 'cycling', 'swimming', 'football', 'dance', 'yoga'] },
+  { title: 'Outros', sports: ['other'] },
 ];
+export const SPORTS: readonly Sport[] = SPORT_GROUPS.flatMap(g => g.sports);
 export const GOAL_MODES: readonly GoalMode[] = ['auto', 'lose', 'keep', 'gain'];
 export const RESTRICTIONS: readonly Restriction[] = ['vegetarian', 'vegan', 'lactose_free', 'gluten_free'];
 export const ALLERGIES: readonly Allergy[] = ['peanut', 'nuts', 'seafood', 'egg', 'milk', 'soy'];
@@ -76,8 +79,16 @@ export const SPORT_LABELS: Record<Sport, string> = {
   cycling: 'Ciclismo',
   swimming: 'Natação',
   football: 'Futebol',
-  functional: 'Funcional/crossfit',
-  fight: 'Lutas',
+  functional: 'Funcional',
+  crossfit: 'Crossfit',
+  boxing: 'Boxe',
+  muay_thai: 'Muay thai',
+  jiu_jitsu: 'Jiu-jitsu',
+  judo: 'Judô',
+  karate: 'Caratê',
+  taekwondo: 'Taekwondo',
+  capoeira: 'Capoeira',
+  mma: 'MMA',
   dance: 'Dança',
   yoga: 'Yoga/pilates',
   other: 'Outro',

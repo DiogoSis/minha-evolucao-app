@@ -3,7 +3,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BodyMetric, MetricType } from '../domain/types';
 
-export type SettingsSection = 'profile' | 'connections' | 'goals' | 'export';
+export type SettingsSection = 'profile' | 'nutrition' | 'connections' | 'goals' | 'export';
 /** Everything Métricas can show: stored series and the ones derived from weight + profile. */
 export type ScreenMetric = MetricType | BodyMetric;
 export type TabParams = {

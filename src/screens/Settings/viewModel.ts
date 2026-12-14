@@ -1,6 +1,21 @@
 // Decisions and texts of the Ajustes screen. Pure (tested in Node).
 import { ageAt, bsaMosteller, idealWeightDevine, maxHrTanaka, missingFor, strideM } from '../../domain/body/index.ts';
 import type { ProfileField } from '../../domain/body/index.ts';
+import {
+  CONDITION_NOTICE,
+  LOCK_NOTICES,
+  MEAL_LABELS,
+  mealTimes,
+  minutesToTime,
+  ROUTINE_LABELS,
+  validateSchedule,
+  waterTimes,
+  type Condition,
+  type GoalMode,
+  type NutritionPrefs,
+  type Routine,
+  type Sport,
+} from '../../domain/nutrition/index.ts';
 import type { Goal, MetricType, Profile, SampleSource } from '../../domain/types.ts';
 import { fmtDate, fmtDayMonth, fmtWeight, formatterFor, METRIC_LABELS, num, originLabel } from '../../ui/format.ts';
 
@@ -120,4 +135,63 @@ export function referenceRows(profile: Profile, lastKg: number | null, now: Date
       value: stride != null ? `${num(stride, 2)} m` : null,
     },
   ];
+}
+
+// ---- Nutrição e rotina -------------------------------------------------------
+
+export const ROUTINE_SHORT: Record<Routine, string> = { sitting: 'Sentado', standing: 'Em pé', physical: 'Pesado' };
+
+/** Explains where the activity factor comes from. */
+export function routineHint(routine: Routine, watchConnected: boolean): string {
+  const base = ROUTINE_LABELS[routine] + '.';
+  return watchConnected
+    ? `${base} Com o relógio conectado, o app usa a média dos seus passos no lugar da rotina.`
+    : `${base} Conecte o relógio para o app usar seus passos reais.`;
+}
+
+export const GOAL_MODE_HINTS: Record<GoalMode, string> = {
+  auto: 'Segue sua meta de peso, se houver; senão, a faixa saudável do IMC.',
+  lose: 'Déficit moderado, de até 500 kcal por dia.',
+  keep: 'Calorias para manter o peso atual.',
+  gain: 'Superávit de 300 a 400 kcal por dia.',
+};
+
+/** Adds the item, or removes it when present (keeps the catalog order). */
+export function toggleIn<T>(list: readonly T[], item: T, order: readonly T[]): T[] {
+  const next = list.includes(item) ? list.filter(x => x !== item) : [...list, item];
+  return order.filter(x => next.includes(x));
+}
+
+/** New sport list; picking the first sport starts at 3 sessions a week, removing the last one goes to 0. */
+export function withSports(prefs: NutritionPrefs, sports: Sport[]): Partial<NutritionPrefs> {
+  if (!sports.length) return { sports, weeklySessions: 0 };
+  return { sports, weeklySessions: prefs.weeklySessions || 3 };
+}
+
+/** Notice shown under the health conditions ('' when none applies). */
+export function conditionNotice(conditions: readonly Condition[]): string {
+  if (conditions.includes('kidney') || conditions.includes('pregnant')) return LOCK_NOTICES.condition;
+  if (conditions.length) return CONDITION_NOTICE;
+  return '';
+}
+
+/** "Café da manhã 07:30 · Almoço 12:30 · Lanche da tarde 16:15 · Jantar 20:00". */
+export const mealScheduleText = (prefs: NutritionPrefs) =>
+  mealTimes(prefs)
+    .map(([kind, minutes]) => `${MEAL_LABELS[kind]} ${minutesToTime(minutes)}`)
+    .join(' · ');
+
+/** "Água: a cada 2 h, das 08:00 às 22:00 (8 lembretes)". */
+export function waterScheduleText(prefs: NutritionPrefs): string {
+  const times = waterTimes(prefs);
+  if (!times.length) return '';
+  return `Água: a cada 2 h, das ${minutesToTime(times[0])} às ${minutesToTime(times.at(-1)!)} (${times.length} lembretes)`;
+}
+
+/**
+ * Error for the typed wake/sleep times, shown only once both look complete ('' while typing or when valid).
+ */
+export function scheduleDraftError(wake: string, sleep: string): string {
+  if (wake.length < 5 || sleep.length < 5) return '';
+  return validateSchedule(wake, sleep) ?? '';
 }

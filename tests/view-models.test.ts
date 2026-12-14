@@ -7,15 +7,23 @@ import { EMPTY_PROFILE, type Goal, type HealthSample, type Profile } from '../sr
 import { evolutionEmpty } from '../src/screens/Evolution/viewModel.ts';
 import { historyOrigin, historyWhen, isDeletable, metricChips, metricEmpty } from '../src/screens/Metrics/viewModel.ts';
 import {
+  conditionNotice,
   goalText,
   healthConnectStatus,
   lastWeighing,
+  mealScheduleText,
   receivedText,
   referenceRows,
+  routineHint,
+  scheduleDraftError,
+  toggleIn,
   totalOf,
+  waterScheduleText,
+  withSports,
   type CountRow,
   type HealthConnectInput,
 } from '../src/screens/Settings/viewModel.ts';
+import { DEFAULT_NUTRITION_PREFS, RESTRICTIONS } from '../src/domain/nutrition/index.ts';
 import { capitalize, stepsCaption, weightEmptyText } from '../src/screens/Today/viewModel.ts';
 import { syncStatusText } from '../src/ui/syncText.ts';
 
@@ -168,4 +176,26 @@ test('Status da sincronização: Hoje mostra a última, Ajustes o resultado', ()
     syncStatusText({ ...base, status: 'success', imported: 0 }, 'result'),
     'Tudo em dia. Nada novo desde a última vez.',
   );
+});
+
+test('Ajustes › Nutrição e rotina: hints, toggles, sports and schedule texts', () => {
+  const prefs = DEFAULT_NUTRITION_PREFS;
+  assert.match(routineHint('sitting', true), /^Sentado a maior parte do dia\. Com o relógio conectado/);
+  assert.match(routineHint('physical', false), /Conecte o relógio/);
+  assert.deepEqual(toggleIn(['gluten_free'], 'vegan', RESTRICTIONS), ['vegan', 'gluten_free']);
+  assert.deepEqual(toggleIn(['vegan', 'gluten_free'], 'vegan', RESTRICTIONS), ['gluten_free']);
+  assert.deepEqual(withSports(prefs, ['boxing']), { sports: ['boxing'], weeklySessions: 3 });
+  assert.deepEqual(withSports({ ...prefs, weeklySessions: 5 }, ['boxing', 'gym']), {
+    sports: ['boxing', 'gym'],
+    weeklySessions: 5,
+  });
+  assert.deepEqual(withSports({ ...prefs, weeklySessions: 5 }, []), { sports: [], weeklySessions: 0 });
+  assert.equal(conditionNotice([]), '');
+  assert.match(conditionNotice(['diabetes']), /confirme estas sugestões/);
+  assert.match(conditionNotice(['diabetes', 'pregnant']), /só a manutenção/);
+  assert.equal(mealScheduleText(prefs), 'Café da manhã 07:30 · Almoço 12:30 · Lanche da tarde 16:15 · Jantar 20:00');
+  assert.equal(waterScheduleText(prefs), 'Água: a cada 2 h, das 08:00 às 22:00 (8 lembretes)');
+  assert.equal(scheduleDraftError('07:0', '23:00'), '', 'no error while typing');
+  assert.equal(scheduleDraftError('07:00', '23:00'), '');
+  assert.match(scheduleDraftError('07:00', '10:00'), /entre 8 e 20 horas/);
 });

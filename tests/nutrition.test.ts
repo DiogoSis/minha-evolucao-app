@@ -25,6 +25,10 @@ import {
   sanitizeNutritionPrefs,
   setActivityMinutes,
   SNACK_IDEAS,
+  SPORT_GROUPS,
+  SPORT_LABELS,
+  SPORT_MET,
+  SPORTS,
   stepsFactor,
   timeToMinutes,
   toggleActivity,
@@ -391,4 +395,16 @@ test('plan: underweight gains toward 18,5; missing profile and weight are report
     weightGoal: null,
   });
   assert.deepEqual([teen.direction, teen.lock, teen.adjustment], ['keep', 'minor', 0]);
+});
+
+test('sports: each one in exactly one group, with a label and a MET (martial arts and crossfit included)', () => {
+  const grouped = SPORT_GROUPS.flatMap(g => g.sports);
+  assert.equal(new Set(grouped).size, grouped.length);
+  assert.deepEqual([...SPORTS].sort(), Object.keys(SPORT_MET).sort());
+  assert.deepEqual([...SPORTS].sort(), Object.keys(SPORT_LABELS).sort());
+  const fights = SPORT_GROUPS.find(g => g.title === 'Lutas')!.sports;
+  assert.deepEqual(fights, ['boxing', 'muay_thai', 'jiu_jitsu', 'judo', 'karate', 'taekwondo', 'capoeira', 'mma']);
+  for (const s of fights) assert.ok(SPORT_MET[s] >= 6 && SPORT_MET[s] <= 10.3, s);
+  assert.equal(exerciseKcal([{ sport: 'jiu_jitsu', minutes: 60 }], 80), 520);
+  assert.ok(SPORT_MET.crossfit > SPORT_MET.functional);
 });
