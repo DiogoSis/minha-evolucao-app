@@ -5,9 +5,9 @@ import { MetricsScreen } from '../screens/Metrics/MetricsScreen';
 import { NutritionScreen } from '../screens/Nutrition/NutritionScreen';
 import { SettingsScreen } from '../screens/Settings/SettingsScreen';
 import { TodayScreen } from '../screens/Today/TodayScreen';
-import { useReminderSync } from '../hooks/useReminders';
+import { useReminderOpen, useReminderSync } from '../hooks/useReminders';
 import { colors } from '../ui/theme';
-import type { TabParams } from './navigation';
+import { useAppNavigation, type TabParams } from './navigation';
 
 const Tab = createBottomTabNavigator<TabParams>();
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -21,7 +21,10 @@ const ICONS: Record<keyof TabParams, [IconName, IconName]> = {
 };
 
 export function TabsNavigator() {
+  const nav = useAppNavigation();
   useReminderSync();
+  // Tapping a meal or water reminder opens Nutrição, also when the tap launched the app.
+  useReminderOpen(() => nav.navigate('Tabs', { screen: 'Nutrition' }));
   return (
     <Tab.Navigator
       initialRouteName="Evolution"

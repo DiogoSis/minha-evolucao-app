@@ -14,4 +14,9 @@ export interface ReminderSource {
    * Without permission it only cancels. Returns how many were scheduled.
    */
   replaceAll(reminders: readonly Reminder[]): Promise<number>;
+  /**
+   * Calls `listener` when the person taps one of these reminders, including the tap that launched the app
+   * (handled once). Returns the unsubscribe function.
+   */
+  onOpen(listener: () => void): () => void;
 }

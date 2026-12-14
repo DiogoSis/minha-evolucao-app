@@ -23,6 +23,13 @@ async function ensureChannel() {
   });
 }
 
+/** A tap (not an action button or a dismiss) on one of our meal/water reminders. */
+const isReminderTap = (response: Notifications.NotificationResponse | null): boolean => {
+  if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return false;
+  const kind = response.notification.request.content.data?.kind;
+  return kind === 'meal' || kind === 'water';
+};
+
 async function permission(): Promise<ReminderPermission> {
   const status = await Notifications.getPermissionsAsync();
   if (status.granted) return 'granted';
@@ -48,5 +55,16 @@ export const expoReminders: ReminderSource = {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL_ID },
       });
     return reminders.length;
+  },
+  onOpen(listener) {
+    const handle = (response: Notifications.NotificationResponse | null) => {
+      if (!isReminderTap(response)) return;
+      // The launch tap stays as the "last response" until cleared; clear it so it opens Nutrição only once.
+      Notifications.clearLastNotificationResponse();
+      listener();
+    };
+    handle(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => subscription.remove();
   },
 };

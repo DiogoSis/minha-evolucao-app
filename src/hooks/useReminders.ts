@@ -73,6 +73,15 @@ export function useReminderSync(): void {
   }, [key]);
 }
 
+/** Runs `onOpen` when a meal/water reminder is tapped (also the tap that launched the app). Mount once. */
+export function useReminderOpen(onOpen: () => void): void {
+  const onOpenRef = useRef(onOpen);
+  useLayoutEffect(() => {
+    onOpenRef.current = onOpen;
+  });
+  useEffect(() => remindersSource.onOpen(() => onOpenRef.current()), []);
+}
+
 /** Whether reminders can work here (not in Expo Go) and a way to ask for the notification permission. */
 export function useReminderPermission(): { available: boolean; ensure: () => Promise<boolean> } {
   return { available: remindersSource.available, ensure: () => remindersSource.request() };

@@ -669,6 +669,7 @@ Tudo é **calculado na leitura** por `nutritionPlan` (`src/domain/nutrition/plan
   - quando a meta de água é batida (os lembretes de água restantes do dia saem);
   - na virada do dia e ao voltar o app para a frente.
 - Títulos: "Hora do almoço" (corpo: "Cerca de 710 kcal. Veja o prato sugerido na aba Nutrição.") e "Hora de beber água" ("Um copo de 250 ml ajuda a chegar na meta do dia."). Canal Android "Lembretes", com importância padrão.
+- Tocar num lembrete abre a aba **Nutrição** (`useReminderOpen` no `TabsNavigator`), inclusive quando o toque é que abre o app. O toque que abriu o app é tratado uma vez só.
 - Ligar um interruptor pede a permissão de notificação. Negada: o interruptor fica desligado e um Alert "Notificações bloqueadas" oferece **"Abrir configurações"**.
 - Expo Go: os interruptores ficam desativados, com `REMINDERS_UNAVAILABLE` ("só funcionam no app instalado, não no Expo Go").
 

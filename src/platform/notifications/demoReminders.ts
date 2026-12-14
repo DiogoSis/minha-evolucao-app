@@ -6,4 +6,5 @@ export const demoReminders: ReminderSource = {
   permission: async () => 'undetermined',
   request: async () => false,
   replaceAll: async () => 0,
+  onOpen: () => () => undefined,
 };

@@ -74,6 +74,7 @@ useNutrition(now: Date): { result: PlanResult; prefs; log: DailyLog; actions; lo
 // src/hooks/useReminders.ts
 useReminderSync(): void        // montado uma vez no TabsNavigator; reagenda 7 dias de notificações (REMINDER_DAYS)
 useReminderPermission(): { available: boolean /* false no Expo Go */; ensure(): Promise<boolean> }
+useReminderOpen(onOpen: () => void): void  // toque num lembrete (inclusive o que abriu o app) → TabsNavigator abre Nutrição
 
 useSync({ auto?: boolean }): {
   status: 'idle' | 'syncing' | 'success' | 'error'; lastSyncedAt: string | null; imported: number | null; error: string | null;

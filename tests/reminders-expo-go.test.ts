@@ -52,6 +52,10 @@ test('Expo Go uses the no-op reminders without evaluating expo-notifications', a
   assert.equal(nativeLoads, 0);
   assert.equal(source.available, false);
   assert.equal(await source.replaceAll([{}]), 0);
+  const unsubscribe = (source as unknown as { onOpen: (l: () => void) => () => void }).onOpen(() => {
+    throw new Error('never called in Expo Go');
+  });
+  unsubscribe();
 });
 test('development builds load the expo-notifications reminders', () => {
   const { source, nativeLoads } = load('bare');
