@@ -5,6 +5,7 @@ import { MetricsScreen } from '../screens/Metrics/MetricsScreen';
 import { NutritionScreen } from '../screens/Nutrition/NutritionScreen';
 import { SettingsScreen } from '../screens/Settings/SettingsScreen';
 import { TodayScreen } from '../screens/Today/TodayScreen';
+import { useReminderSync } from '../hooks/useReminders';
 import { colors } from '../ui/theme';
 import type { TabParams } from './navigation';
 
@@ -20,6 +21,7 @@ const ICONS: Record<keyof TabParams, [IconName, IconName]> = {
 };
 
 export function TabsNavigator() {
+  useReminderSync();
   return (
     <Tab.Navigator
       initialRouteName="Evolution"

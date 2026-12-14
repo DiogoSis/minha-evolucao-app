@@ -12,8 +12,13 @@ const NO_DATA = {
   message: 'Telas usam os hooks de src/hooks, nunca o banco direto.',
 };
 const NO_NATIVE_SOURCES = {
-  group: ['**/platform/health/*Source', '**/platform/scale/useBleScale', '**/platform/scale/useDemoScale'],
-  message: 'Use os switch points (healthSource, useScale).',
+  group: [
+    '**/platform/health/*Source',
+    '**/platform/scale/useBleScale',
+    '**/platform/scale/useDemoScale',
+    '**/platform/notifications/*',
+  ],
+  message: 'Use os switch points (healthSource, useScale) e os hooks (useReminders).',
 };
 const DOMAIN_ONLY = {
   group: ['**/ui/**', '**/data/**', '**/hooks/**', '**/platform/**', '**/sync/**', '**/screens/**', '**/app/**'],
@@ -42,6 +47,8 @@ module.exports = defineConfig([
       'src/platform/health/source.ts',
       'src/platform/health/healthConnectMapping.ts',
       'src/platform/health/demoHealthSource.ts',
+      'src/platform/notifications/source.ts',
+      'src/platform/notifications/demoReminders.ts',
     ],
     rules: { 'no-restricted-imports': ['error', { patterns: [NO_REACT] }] },
   },

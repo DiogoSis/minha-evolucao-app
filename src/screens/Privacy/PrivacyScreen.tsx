@@ -18,6 +18,10 @@ const SECTIONS: [string, string][] = [
     'Altura, data de nascimento e sexo são opcionais e servem só para os cálculos (IMC, gasto em repouso, distância). Ficam guardados apenas neste celular, e você pode apagar ou mudar quando quiser em Ajustes › Perfil.',
   ],
   [
+    'Nutrição e lembretes',
+    'Rotina, esportes, restrições, alergias, condições de saúde, água e treinos marcados ficam só neste celular e servem para calcular as calorias, o prato e a meta de água. Os lembretes são notificações locais agendadas pelo próprio celular: nada passa por servidor. Desligue-os em Ajustes › Nutrição e rotina.',
+  ],
+  [
     'Onde ficam seus dados',
     'Só neste celular. Nada é enviado para a internet, não há conta, anúncios nem compartilhamento com terceiros. Você só envia um arquivo se escolher exportar; o backup completo inclui o perfil.',
   ],

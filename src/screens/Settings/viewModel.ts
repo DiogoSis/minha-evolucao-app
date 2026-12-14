@@ -195,3 +195,6 @@ export function scheduleDraftError(wake: string, sleep: string): string {
   if (wake.length < 5 || sleep.length < 5) return '';
   return validateSchedule(wake, sleep) ?? '';
 }
+
+export const REMINDERS_UNAVAILABLE =
+  'Os lembretes usam notificações do celular e só funcionam no app instalado, não no Expo Go.';

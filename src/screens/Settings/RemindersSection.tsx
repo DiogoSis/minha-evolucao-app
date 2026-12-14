@@ -1,16 +1,37 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CUP_SIZES, maskTime, MEAL_COUNTS, validateSchedule } from '../../domain/nutrition/preferences';
+import { useReminderPermission } from '../../hooks/useReminders';
 import { Segmented } from '../../ui/components/Segmented';
 import { SwitchRow } from '../../ui/components/SwitchRow';
 import { colors, radius, space, touch, type } from '../../ui/theme';
 import type { PrefsProps } from './types';
-import { mealScheduleText, scheduleDraftError, waterScheduleText } from './viewModel';
+import { mealScheduleText, REMINDERS_UNAVAILABLE, scheduleDraftError, waterScheduleText } from './viewModel';
 
 const field = [type.label, { marginTop: space.lg, marginBottom: space.sm }];
 
 /** Wake/sleep times, meals per day, cup size and the reminder switches. */
 export function RemindersSection({ prefs, update }: PrefsProps) {
+  const permission = useReminderPermission();
+  /** Turning a reminder on asks for the notification permission first; denied keeps it off. */
+  const turn = (patch: Partial<typeof prefs>, on: boolean) => {
+    if (!on) return update(patch);
+    void permission.ensure().then(
+      granted => {
+        if (granted) update(patch);
+        else
+          Alert.alert(
+            'Notificações bloqueadas',
+            'Para receber os lembretes, permita as notificações do Minha evolução nas configurações do Android.',
+            [
+              { text: 'Agora não', style: 'cancel' },
+              { text: 'Abrir configurações', onPress: () => void Linking.openSettings() },
+            ],
+          );
+      },
+      () => Alert.alert('Não foi possível ativar os lembretes', 'Tente novamente.'),
+    );
+  };
   return (
     <>
       <ScheduleInputs prefs={prefs} update={update} />
@@ -36,14 +57,17 @@ export function RemindersSection({ prefs, update }: PrefsProps) {
         label="Avisar a hora de comer"
         hint="Uma notificação em cada refeição, com as calorias sugeridas."
         value={prefs.remindMeals}
-        onChange={remindMeals => update({ remindMeals })}
+        onChange={remindMeals => turn({ remindMeals }, remindMeals)}
+        disabled={!permission.available}
       />
       <SwitchRow
         label="Avisar para beber água"
         hint={`${waterScheduleText(prefs)}. Param no dia em que você bate a meta.`}
         value={prefs.remindWater}
-        onChange={remindWater => update({ remindWater })}
+        onChange={remindWater => turn({ remindWater }, remindWater)}
+        disabled={!permission.available}
       />
+      {permission.available ? null : <Text style={[type.small, { marginTop: space.sm }]}>{REMINDERS_UNAVAILABLE}</Text>}
     </>
   );
 }

@@ -20,7 +20,8 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.health.READ_STEPS",
         "android.permission.BLUETOOTH",
-        "android.permission.BLUETOOTH_ADMIN"
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
@@ -42,7 +43,14 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#205e4b"
+        }
+      ]
     ],
     "extra": {
       "eas": {
