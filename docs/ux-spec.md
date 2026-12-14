@@ -1,8 +1,10 @@
 # Minha evolução: especificação de UX/UI
 
-Versão 2 (16/10/2026). Público: engenheiro de frontend. Fonte de dados: `src/domain/` (`types.ts`, `series.ts`, `comparison.ts`, `goals.ts`, `insights.ts`, `body/`) (API em `docs/data-api.md`). Quando esta spec e o código atual divergirem nos textos da captura da balança, **vale o texto atual do `WeighCard`**.
+Versão 3 (13/12/2026). Público: engenheiro de frontend. Fonte de dados: `src/domain/` (`types.ts`, `series.ts`, `comparison.ts`, `goals.ts`, `insights.ts`, `body/`, `nutrition/`) (API em `docs/data-api.md`). Quando esta spec e o código atual divergirem nos textos da captura da balança, **vale o texto atual do `WeighCard`**.
 
 **O que mudou da v1:** o app acompanha só **peso** (balança Yoda1) e **passos** (relógio, via Health Connect). Batimentos, repouso, HRV, estresse, sono e recuperação saíram da UI e do banco (migração v2). Entraram: onboarding de conexões, perfil opcional e métricas corporais derivadas (IMC, % gordura, massa magra, TMB) mostradas como evolução no tempo.
+
+**O que mudou da v2:** nova aba **Nutrição** (§5.5) com calorias do dia, checklist "treinei hoje", registro de água, próximos horários, macronutrientes, prato em medidas caseiras e dicas. Ajustes ganhou a seção **"Nutrição e rotina"** (§5.4), e os lembretes de refeição e água viram notificações locais (§5.6). O banco passou para o schema v3 (tabela `daily_log`).
 
 Pergunta central do app: **"como estou evoluindo?"**. A média de 7 dias e a variação no período vêm antes do valor do dia.
 
@@ -126,7 +128,7 @@ O `App.tsx` usa 64 para o peso da captura. Reduza para `hero` = 56, para caber c
 
 ## 2. Navegação
 
-- Use `@react-navigation/bottom-tabs` com 4 abas. A aba inicial é **Evolução**.
+- Use `@react-navigation/bottom-tabs` com 5 abas. A aba inicial é **Evolução**.
 - **Onboarding condicional.** Enquanto `useConnections().data === null` (nada salvo em `settings.connections`), o app mostra só a tela `Onboarding` (§5.0), sem abas. Ao salvar, entra nas abas. Quem atualizou da v1 já tem conexões inferidas pela migração e não vê o onboarding.
 - Ícones: `Ionicons` de `@expo/vector-icons` (já incluso no Expo Go; instale com `npx expo install @expo/vector-icons`). Use a variante preenchida quando a aba está ativa e `-outline` quando está inativa.
 
@@ -134,8 +136,9 @@ O `App.tsx` usa 64 para o peso da captura. Reduza para `hero` = 56, para caber c
 |---|---|---|---|
 | 1 | `Evolution` | Evolução | `trending-up` / `trending-up-outline` |
 | 2 | `Today` | Hoje | `today` / `today-outline` |
-| 3 | `Metrics` | Métricas | `stats-chart` / `stats-chart-outline` |
-| 4 | `Settings` | Ajustes | `settings` / `settings-outline` |
+| 3 | `Nutrition` | Nutrição | `nutrition` / `nutrition-outline` |
+| 4 | `Metrics` | Métricas | `stats-chart` / `stats-chart-outline` |
+| 5 | `Settings` | Ajustes | `settings` / `settings-outline` |
 
 - **Barra de abas:**
   - fundo `surface`, borda superior `border`
@@ -145,7 +148,7 @@ O `App.tsx` usa 64 para o peso da captura. Reduza para `hero` = 56, para caber c
 - **Sem cabeçalho nativo.** Cada tela desenha o próprio título dentro do `ScrollView`.
 - **Parâmetros:**
   - `Metrics` recebe `{ metric?: AnyMetric; focusCapture?: boolean }`.
-  - `Settings` recebe `{ section?: 'profile' | 'connections' | 'goals' | 'export' }`, que rola até a seção pedida (`'sources'` da v1 virou `'connections'`).
+  - `Settings` recebe `{ section?: 'profile' | 'nutrition' | 'connections' | 'goals' | 'export'; request?: number }`, que rola até a seção pedida (`'sources'` da v1 virou `'connections'`).
 - **Telas empilhadas** (stack dentro de Ajustes, ou modal): `GoalForm` (título "Nova meta" ou "Editar meta") e `Privacy`, com botão voltar nativo.
 - **Período compartilhado.** Um contexto `PeriodContext` guarda `period: '7d' | '30d' | '90d' | 'all'`, com padrão `'30d'`. Evolução e Métricas usam o mesmo valor. Fica só em memória.
 
@@ -392,6 +395,14 @@ Tipos `MetricType = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat
 
 ---
 
+### 4.13 `ChipGroup`
+
+Escolha múltipla em chips que quebram linha, com 48dp de altura e raio `pill`. Desmarcado: fundo `surfaceMuted`, texto `ink`. Marcado: fundo `primary`, texto `onPrimary` e ícone `checkmark`, para não depender só da cor. Cada chip usa `accessibilityRole="checkbox"` + `checked`. Usado em Ajustes (esportes, restrições, alergias, condições) e no "Treinei hoje".
+
+### 4.14 `SwitchRow`
+
+Rótulo (`body`, `ink`) + hint opcional (`small`) e um `Switch` nativo (trilho `primary` ligado e `border` desligado). O `Switch` recebe o rótulo e o hint como `accessibilityLabel`/`accessibilityHint`. Usado nos lembretes.
+
 ## 5. Telas
 
 ### Estados globais (valem para todas as telas)
@@ -561,13 +572,14 @@ Tipos `MetricType = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat
 
 **Hierarquia:**
 1. **"Perfil"**: `ProfileForm` (§4.12) com `showAge` ("34 anos") + botão primário **"Salvar perfil"**. Ao salvar: "Perfil salvo. Os cálculos foram atualizados para todo o histórico." (live region).
-2. **"Referências"**: valores atuais, em `type.body`, rotulados como referência (não metas). Cada linha some e dá lugar ao `missingText` se faltar dado:
+2. **"Nutrição e rotina"** (§5.4.1). Cada toque salva na hora, sem botão; "Salvando…" aparece numa live region enquanto grava.
+3. **"Referências"**: valores atuais, em `type.body`, rotulados como referência (não metas). Cada linha some e dá lugar ao `missingText` se faltar dado:
    - "Peso ideal (Devine): 70,5 kg"
    - "Superfície corporal (Mosteller): 1,85 m²"
    - "Frequência cardíaca máxima (Tanaka): 187 bpm"
    - "Passada estimada: 73 cm"
    - Rodapé `small`: "Fórmulas populacionais para adultos. Servem de referência, não de meta nem diagnóstico."
-3. **"Conexões"**: uma linha por dispositivo, com status em texto + ícone, nunca só cor, e um botão **"Conectar"** / **"Desconectar"**.
+4. **"Conexões"**: uma linha por dispositivo, com status em texto + ícone, nunca só cor, e um botão **"Conectar"** / **"Desconectar"**.
    - **Balança Yoda1:**
      - Conectada: "Pronta" se o BLE estiver disponível; "Bluetooth desligado" quando for o caso; "Última pesagem: ontem, 07:40"
      - Modo demo: "Modo demonstração: a balança não é usada no Expo Go."
@@ -587,10 +599,78 @@ Tipos `MetricType = 'weight' | 'steps'`, `BodyMetric = 'bmi' | 'bmr' | 'body_fat
    - **Desconectar** abre um Alert: título "Desconectar a balança?" (ou "o relógio"), mensagem **"Seus dados já salvos continuam no app. Só a captura (ou sincronização) para."**, botões "Cancelar" / "Desconectar". Não apaga amostras nem o cursor de sync.
    - É permitido desconectar as duas: o app continua mostrando só o histórico.
    - Dica `small` (só no build nativo): "Permissões antigas de batimentos, HRV ou sono não são mais usadas. Para tirá-las: Health Connect › Permissões de apps › Minha evolução."
-4. **"Metas"**: uma linha por meta, por exemplo "Peso · diminuir para 78,00 kg · até 31 de dez." ou "Passos · aumentar para 8.000 passos" + chevron → `GoalForm`. Depois, o botão secundário **"Nova meta"**.
-5. **"Exportar"** (§7.2).
-6. **"Dados de demonstração"** (só quando houver amostras `demo`): "142 registros simulados." + botão secundário **"Apagar dados de demonstração"**.
-7. **"Privacidade"**: "Seus dados e seu perfil ficam só neste celular. Nada é enviado para a internet." + link "Como o app usa seus dados" → `Privacy`. Mais a versão do app em `small`.
+5. **"Metas"**: uma linha por meta, por exemplo "Peso · diminuir para 78,00 kg · até 31 de dez." ou "Passos · aumentar para 8.000 passos" + chevron → `GoalForm`. Depois, o botão secundário **"Nova meta"**.
+6. **"Exportar"** (§7.2).
+7. **"Dados de demonstração"** (só quando houver amostras `demo`): "142 registros simulados." + botão secundário **"Apagar dados de demonstração"**.
+8. **"Privacidade"**: "Seus dados e seu perfil ficam só neste celular. Nada é enviado para a internet." + link "Como o app usa seus dados" → `Privacy`. Mais a versão do app em `small`.
+
+#### 5.4.1 Nutrição e rotina (`NutritionSection` → `RoutineSection`, `FoodSection`, `RemindersSection`)
+
+Texto de abertura: "Com estas respostas a aba Nutrição ajusta as calorias, o prato e os lembretes. Tudo é salvo na hora e fica neste celular."
+
+1. **Rotina do dia a dia**: `Segmented` Sentado / Em pé / Pesado. Hint `small` com o rótulo longo e, com o relógio conectado, "o app usa a média dos seus passos no lugar da rotina"; sem relógio, "Conecte o relógio para o app usar seus passos reais".
+2. **Esportes e treinos que você pratica**: `ChipGroup` (§4.13) em grupos:
+   - Academia e treino: Musculação, Funcional, Crossfit;
+   - Lutas: Boxe, Muay thai, Jiu-jitsu, Judô, Caratê, Taekwondo, Capoeira, MMA;
+   - Esportes e aeróbicos: Corrida, Caminhada, Ciclismo, Natação, Futebol, Dança, Yoga/pilates;
+   - Outros: Outro.
+
+   Sem esporte: "Não treina? Tudo bem, deixe em branco." Com esporte, aparecem **Treinos por semana** (`Segmented` 1×–7×; o primeiro esporte começa em 3×) e **Duração típica do treino** (30/45/60/90 min).
+3. **Objetivo**: `Segmented` Automático / Perder / Manter / Ganhar, com hint (`GOAL_MODE_HINTS`). Automático segue a meta de peso, se houver; senão, a categoria do IMC.
+4. **Restrições alimentares** (Vegetariano, Vegano, Sem lactose, Sem glúten), **Alergias** (Amendoim, Castanhas, Frutos do mar, Ovo, Leite, Soja) e **Condições de saúde** (Diabetes, Hipertensão, Doença renal, Gestante ou amamentando): `ChipGroup`. Doença renal e gestação mostram `LOCK_NOTICES.condition`; diabetes e hipertensão, `CONDITION_NOTICE`.
+5. **Acordo às / Durmo às**: dois campos HH:MM com máscara (`maskTime`). Salvam quando os dois estão completos e válidos (de 8 a 20 h acordado; dormir depois da meia-noite é válido). O erro aparece em live region só com os dois campos completos.
+6. **Refeições por dia** (3–6), com os horários calculados em `small` ("Café da manhã 07:30 · Almoço 12:30 · Lanche da tarde 16:15 · Jantar 20:00"), e **Tamanho do seu copo** (200/250/300/500 ml).
+7. **Lembretes**: dois `SwitchRow` (§4.14), "Avisar a hora de comer" e "Avisar para beber água", este com o hint "Água: a cada 2 h, das 08:00 às 22:00 (8 lembretes). Param no dia em que você bate a meta." Ver §5.6.
+
+### 5.5 Nutrição
+
+**Objetivo.** Saber quanto comer hoje, o que pôr no prato e quanta água beber, a partir do peso, do perfil, dos passos e do treino do dia.
+
+Tudo é **calculado na leitura** por `nutritionPlan` (`src/domain/nutrition/plan.ts`) e nunca gravado. O que fica no banco é só o que a pessoa registra no dia: água e treinos (`daily_log`).
+
+**Estados:**
+- Perfil sem altura, nascimento ou sexo: `EmptyState` "Complete seu perfil" + `missingText` + **"Completar perfil em Ajustes"** → `Settings {section:'profile'}`.
+- Sem pesagem: `EmptyState` "Pese-se para começar" + **"Pesar"** → `Metrics {metric:'weight', focusCapture:true}`.
+- Erro de leitura: `ErrorState`. Primeira leitura: `Skeleton` (recargas não mostram o esqueleto).
+
+**Hierarquia:**
+1. Título **"Nutrição"** + subtítulo "Calorias, prato e água do dia, a partir do seu peso e do seu treino." + `DemoBanner`.
+2. **"CALORIAS PARA HOJE"**:
+   - valor `type.hero` + "kcal";
+   - `h3` "Déficit de 500 kcal para perder peso", "Superávit de 300 kcal para ganhar peso" ou "Calorias para manter o peso";
+   - "Gasto estimado: 2.542 kcal = TMB 1.849 × 1,375 (passos) + treino 360";
+   - "IMC 29,4 · Sobrepeso" (sem a categoria abaixo de 18 anos);
+   - "Rumo a 76,3 kg: cerca de 31 semanas neste ritmo (estimativa)." (só quando há peso-alvo);
+   - avisos `small`: trava (`LOCK_NOTICES`: menor de idade, condição ou abaixo do peso), piso (`FLOOR_NOTICE`), condição (`CONDITION_NOTICE`);
+   - sempre `NUTRITION_DISCLAIMER`.
+3. **"TREINEI HOJE"**: `ChipGroup` com os esportes de Ajustes, os já marcados hoje e "Outro". Cada esporte marcado ganha um `Segmented` de duração (30/45/60/90 min; o padrão vem de Ajustes). O resumo diz "Musculação 60 min · +360 kcal no dia". Sem esportes cadastrados, aparece o link "Escolher seus esportes em Ajustes". Marcar ou desmarcar atualiza na hora as calorias, a proteína e a água.
+4. **"ÁGUA HOJE"**: `type.value` "1.250 de 3.150 ml" (ao bater a meta: "3.300 ml · meta de 3.150 ml batida") em live region, barra `progressbar`, "5 de 13 copos de 250 ml", botão primário **"Bebi um copo (250 ml)"** e link **"Desfazer um copo"** (só com água registrada). Nota: "Meta: 35 ml por kg, mais 500 ml por hora de treino marcada hoje."
+5. **"PRÓXIMOS HORÁRIOS"**: até 4 linhas (ícone + hora + texto), como "12:30 Almoço · cerca de 710 kcal" ou "14:00 Água · 1 copo de 250 ml", mostradas mesmo com os lembretes desligados. A água some quando a meta do dia é batida. No fim do dia: "Por hoje é só. Amanhã a rotina recomeça." Rodapé com o estado dos lembretes (`remindersStatus`) e o link "Horários e lembretes em Ajustes".
+6. **"MACRONUTRIENTES DO DIA"**: barra empilhada da fatia de kcal (tons neutros `primary`, `inkMuted`, `divider`; sem vermelho/verde) e as linhas Proteína / Carboidrato / Gordura em gramas.
+7. **"Refeições do dia"** (`SectionHeader`): um cartão por refeição, com título, "Cerca de 710 kcal · 38 g de proteína" e:
+   - almoço e jantar: o prato em medidas caseiras ("3 conchas cheias de arroz", "1 concha de feijão", "1 palma da mão de frango grelhado", "Metade do prato de salada e legumes", "1 colher de chá de azeite") e "Para variar a proteína: peixe assado ou carne magra.";
+   - café da manhã e lanches: "OPÇÕES" com até 3 ideias próximas das kcal da refeição.
+
+   Rodapé: "Medidas caseiras aproximadas: uma concha cheia de arroz tem cerca de 100 g. Salada e legumes podem ser à vontade."
+8. **"Dicas"**: listas "PREFIRA" e "EVITE", já filtradas por restrições, alergias, objetivo, condições e treino do dia, com a nota "Baseado no Guia Alimentar para a População Brasileira."
+9. Rodapé: "Calculado neste celular. Nada é enviado para a internet."
+
+**Regras do cálculo** (detalhes e testes em `src/domain/nutrition/` e `tests/nutrition.test.ts`):
+- TMB Mifflin-St Jeor × fator: os passos dos 7 dias completos anteriores (só com o relógio conectado: < 5 mil 1,2 · < 7,5 mil 1,375 · < 10 mil 1,45 · ≥ 10 mil 1,55) ou a rotina (1,2 / 1,375 / 1,55).
+- Treino: (MET − 1) × kg × horas. Lutas usam a média de uma aula inteira (6,5–8,0), entre os valores "ritmo lento" e "moderado" do Compendium.
+- Perder: déficit de min(500, 20 % do gasto), nunca abaixo da TMB nem de 1.200 kcal (mulher) / 1.500 kcal (homem). Ganhar: +300 (+400 abaixo do peso). Menor de 18, doença renal ou gestação: só manutenção. Abaixo do peso: nunca déficit.
+- Proteína 1,6 g/kg para quem treina, 1,2 g/kg sem treino, 0,8 g/kg com doença renal. Com obesidade, usa o limite superior da faixa saudável como peso de referência. Gordura com 25 % das kcal e piso de 0,6 g/kg; carboidrato completa o resto.
+
+### 5.6 Lembretes (notificações locais)
+
+- `useReminderSync` (montado no `TabsNavigator`) agenda notificações únicas para os próximos 7 dias e reagenda tudo:
+  - quando mudam os interruptores, horários, refeições ou copo;
+  - quando mudam as kcal do dia;
+  - quando a meta de água é batida (os lembretes de água restantes do dia saem);
+  - na virada do dia e ao voltar o app para a frente.
+- Títulos: "Hora do almoço" (corpo: "Cerca de 710 kcal. Veja o prato sugerido na aba Nutrição.") e "Hora de beber água" ("Um copo de 250 ml ajuda a chegar na meta do dia."). Canal Android "Lembretes", com importância padrão.
+- Ligar um interruptor pede a permissão de notificação. Negada: o interruptor fica desligado e um Alert "Notificações bloqueadas" oferece **"Abrir configurações"**.
+- Expo Go: os interruptores ficam desativados, com `REMINDERS_UNAVAILABLE` ("só funcionam no app instalado, não no Expo Go").
 
 ---
 
@@ -698,4 +778,7 @@ Seção "Exportar" em Ajustes:
 | Estimativas (derivadas, `BmiScale`) | o rótulo falado sempre diz "estimativa"; faixas do IMC em texto, nunca só por cor ou posição |
 | Navegação por abas | rótulos visíveis; ao trocar de métrica, o foco vai para o título do gráfico |
 | Onboarding | opções com `radiogroup`/`radio` + `checked`; foco no título ao trocar de passo; "Pular" sempre disponível |
+| `ChipGroup` | `checkbox` + `checked`; ícone de check além da cor |
+| `SwitchRow` | `Switch` com rótulo e hint falados |
+| Nutrição | número de kcal num nó acessível com o ajuste; água em live region + `progressbar`; o aviso de estimativa sempre visível |
 | `ProfileForm` | cada campo com rótulo visível e `accessibilityLabel`; erros em live region; data com formato falado "dia, mês e ano" no hint |

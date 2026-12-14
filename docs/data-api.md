@@ -1,8 +1,8 @@
 # API de dados (para as telas)
 
-As telas leem tudo pelos hooks de `src/hooks/` (nunca `src/data/` direto; o lint barra). Os hooks recarregam sozinhos depois de qualquer gravação (`saveSamples`, `saveGoal`, `deleteSample`, `saveConnections`, `saveProfile`, sync…), por tópico (`'weight' | 'steps' | 'goals' | 'sync' | 'settings'`). Os textos de erro já vêm em pt-BR e podem ser mostrados direto.
+As telas leem tudo pelos hooks de `src/hooks/` (nunca `src/data/` direto; o lint barra). Os hooks recarregam sozinhos depois de qualquer gravação (`saveSamples`, `saveGoal`, `deleteSample`, `saveConnections`, `saveProfile`, sync…), por tópico (`'weight' | 'steps' | 'goals' | 'sync' | 'settings' | 'daily'`). Os textos de erro já vêm em pt-BR e podem ser mostrados direto.
 
-Métricas armazenadas: só `weight` (balança) e `steps` (relógio, via Health Connect). Métricas corporais (`BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass'`) são **calculadas na leitura** a partir do peso + perfil e nunca gravadas.
+Métricas armazenadas: só `weight` (balança) e `steps` (relógio, via Health Connect). Métricas corporais (`BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass'`) são **calculadas na leitura** a partir do peso + perfil e nunca gravadas. O mesmo vale para o plano de nutrição (kcal, macros, prato, meta de água). Do lado da nutrição, o banco guarda só o que a pessoa registra: água e treinos do dia (`daily_log`) e as preferências (`settings.nutrition`).
 
 ## Tipos (`src/domain/types.ts`)
 
@@ -16,6 +16,31 @@ type Profile = { heightCm: number | null; birthDate: string | null /* YYYY-MM-DD
 EMPTY_PROFILE = { heightCm: null, birthDate: null, sex: null };
 type BodyMetric = 'bmi' | 'bmr' | 'body_fat' | 'lean_mass';
 type AnyMetric = MetricType | BodyMetric;
+type DataTopic = MetricType | 'goals' | 'sync' | 'settings' | 'daily';
+```
+
+Nutrição (`src/domain/nutrition/`):
+
+```ts
+type NutritionPrefs = {
+  routine: 'sitting' | 'standing' | 'physical';
+  sports: Sport[];               // gym, functional, crossfit, boxing, muay_thai, jiu_jitsu, judo, karate, taekwondo,
+                                 // capoeira, mma, running, walking, cycling, swimming, football, dance, yoga, other
+  weeklySessions: number;        // 0–14
+  defaultMinutes: number;        // 30 | 45 | 60 | 90
+  goalMode: 'auto' | 'lose' | 'keep' | 'gain';
+  restrictions: ('vegetarian' | 'vegan' | 'lactose_free' | 'gluten_free')[];
+  allergies: ('peanut' | 'nuts' | 'seafood' | 'egg' | 'milk' | 'soy')[];
+  conditions: ('diabetes' | 'hypertension' | 'kidney' | 'pregnant')[];
+  wakeTime: string; sleepTime: string;   // 'HH:MM'; dormir depois da meia-noite é válido
+  meals: number;                 // 3–6
+  cupMl: number;                 // 200 | 250 | 300 | 500
+  remindMeals: boolean; remindWater: boolean;
+};
+DEFAULT_NUTRITION_PREFS        // rotina sentado, sem esportes, automático, 07:00–23:00, 4 refeições, copo de 250 ml, lembretes desligados
+type ActivityEntry = { sport: Sport; minutes: number };
+type DailyLog = { day: string /* YYYY-MM-DD */; waterMl: number; activities: ActivityEntry[] };
+type PlanResult = { status: 'missing'; missing: ProfileField[] } | { status: 'noWeight' } | { status: 'ok'; plan: NutritionPlan };
 ```
 
 ## Hooks (`src/hooks/`)
@@ -36,6 +61,19 @@ useSampleActions(): { deleteSample(id); openStorage(); saveWeighing(sample) }   
 useConnections(): AsyncState<Connections | null> & { save(c: Connections): Promise<void> }
   // null = nunca escolhido → mostrar o onboarding
 useProfile(): AsyncState<Profile> & { save(p: Profile): Promise<void> }   // nunca null; vazio = EMPTY_PROFILE
+
+// src/hooks/useNutrition.ts
+useNutritionPrefs(): AsyncState<NutritionPrefs> & { save(p: NutritionPrefs): Promise<void> }
+useDailyLog(day: string): AsyncState<DailyLog> & {
+  addWater(ml: number): Promise<void>;                     // negativo desfaz; nunca abaixo de 0
+  toggleSport(sport: Sport, minutes: number): Promise<void>; setMinutes(sport: Sport, minutes: number): Promise<void>;
+}
+useNutrition(now: Date): { result: PlanResult; prefs; log: DailyLog; actions; loading; error; reload() }
+  // último peso + perfil + média de passos de 7 dias (só com o relógio conectado) + preferências + treinos de hoje + meta de peso
+
+// src/hooks/useReminders.ts
+useReminderSync(): void        // montado uma vez no TabsNavigator; reagenda 7 dias de notificações (REMINDER_DAYS)
+useReminderPermission(): { available: boolean /* false no Expo Go */; ensure(): Promise<boolean> }
 
 useSync({ auto?: boolean }): {
   status: 'idle' | 'syncing' | 'success' | 'error'; lastSyncedAt: string | null; imported: number | null; error: string | null;
@@ -146,6 +184,20 @@ BMI_DISCLAIMER; ESTIMATE_DISCLAIMER  // 'Estimativa por fórmula, erro de vário
 
 Dependências de perfil: IMC e faixa saudável → altura; TMB → altura, idade, sexo; % gordura → altura, idade, sexo; massa magra → altura, sexo; distância → altura; Devine → altura, sexo; Mosteller → altura; Tanaka → idade.
 
+## Nutrição (`src/domain/nutrition/`, puro e testado)
+
+- `nutritionPlan({ profile, kg, stepsAvg, prefs, activities, weightGoal, now? })` → `PlanResult`. O `NutritionPlan` traz:
+  - `bmi`, `bmr`, `factor`, `factorSource: 'steps' | 'routine'`, `exercise`, `tdee`, `target`, `adjustment`, `floored`;
+  - `direction: 'lose' | 'keep' | 'gain'`, `lock: 'minor' | 'condition' | 'underweight' | null`, `targetKg`, `weeks`;
+  - `macros: { protein, carbs, fat }` (g), `meals: Meal[]`, `water: { goalMl, cups }`, `tips: { avoid, prefer }`.
+- `energy.ts`: `stepsFactor`, `activityFactor`, `resolveDirection`, `calorieTarget` (déficit de até 500, pisos `KCAL_FLOOR`), `weeksToTarget`, `macros`, `waterGoalMl` (35 ml/kg + 500 ml/h de treino), `cupsFor`.
+- `activities.ts`: `SPORT_MET`, `exerciseKcal` ((MET − 1) × kg × h), `toggleActivity`, `setActivityMinutes`, `sanitizeActivities`.
+- `meals.ts`: `MEAL_SPLITS`, `mealKcal`, `buildPlate` (medidas caseiras), `planMeals`.
+- `foods.ts`: `excludedTags`, `ideasFor`, `foodTips` (Guia Alimentar).
+- `schedule.ts`: `mealTimes`, `waterTimes`, `reminderSchedule({ prefs, from, days, mealKcal?, waterDoneToday? })` → `Reminder[]` (`id` estável `meal:YYYY-MM-DD:lunch` / `water:YYYY-MM-DD:HHMM`).
+- `preferences.ts`: tipos, rótulos pt-BR, `SPORT_GROUPS`, `sanitizeNutritionPrefs` (campo a campo), `validateSchedule`, `maskTime`.
+- Textos fixos: `NUTRITION_DISCLAIMER`, `LOCK_NOTICES`, `CONDITION_NOTICE`, `FLOOR_NOTICE`.
+
 ## Formatação (`src/ui/format.ts`)
 
 `METRIC_LABELS` cobre `AnyMetric` (`MetricType | BodyMetric`). `fmtValue`, `valueParts` e `fmtDelta` aceitam os dois. `fmtSteps` (`8.432 passos`), `fmtKm` (`5,2 km`), `fmtBmi` (`24,3`), `fmtKcal` (`1.650 kcal/dia`), `fmtPercent` (`22,4 %`), `fmtWeight` (`81,20 kg`), `barSummary(...)` (texto acessível do gráfico de barras), `formatterFor(metric)`, `DEVICE_LABELS`, `historyText(device)`, `watchEmptyText(state, fallback)`. O texto de status da sincronização fica em `src/ui/syncText.ts` (`syncStatusText`).
@@ -160,17 +212,24 @@ getSyncState(source) · setSyncState(source, iso) · resetSyncState(source) · c
 getConnections(): Promise<Connections | null> · saveConnections(c)      // emite 'settings'
 getProfile(): Promise<Profile> · saveProfile(p)                         // emite 'settings'; campos faltando → null
 openStorage() · saveWeighing(sample)                                    // balança: abre o banco; salva leitura estável (id = sessão)
+getNutritionPrefs() · saveNutritionPrefs(p)                             // emite 'settings'
+getDailyLog(day) · listDailyLogs(from, to)                              // dia local 'YYYY-MM-DD'; dia vazio = { waterMl: 0, activities: [] }
+addWater(day, ml): Promise<number> · saveActivities(day, list)          // emitem 'daily'
 ```
 
-Por baixo, SQL puro testado em Node: `src/data/migrations.ts` (`SCHEMA_VERSION = 2`, `REMOVED_TYPES`, `migrate`) e `src/data/repositories/{samples,goals,settings,syncState}.ts`: `readSetting<T>(db, key)`, `writeSetting(db, key, value)`, `readConnections`, `writeConnections`, `readProfile`, `writeProfile`, `deleteSyncState(db, source)`.
+Por baixo, SQL puro testado em Node: `src/data/migrations.ts` (`SCHEMA_VERSION = 3`, `REMOVED_TYPES`, `migrate`) e `src/data/repositories/{samples,goals,settings,syncState,dailyLog}.ts`: `readSetting<T>(db, key)`, `writeSetting(db, key, value)`, `readConnections`, `writeConnections`, `readProfile`, `writeProfile`, `readNutritionPrefs`, `writeNutritionPrefs`, `deleteSyncState(db, source)`, `readDailyLog`, `queryDailyLogs`, `addWaterMl`, `writeActivities`.
 
-Tabela `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`, valor em JSON. Chaves: `connections` e `profile`.
+Tabela `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`, valor em JSON. Chaves: `connections`, `profile` e `nutrition`.
+
+Tabela `daily_log (day TEXT PRIMARY KEY, water_ml INTEGER NOT NULL DEFAULT 0, activities TEXT NOT NULL DEFAULT '[]')`: uma linha por dia local com algo registrado. `activities` é JSON `[{ sport, minutes }]`, limpo na leitura (esporte conhecido, 1–600 min, um por esporte).
 
 Migração v1 → v2 (uma transação, idempotente):
 1. Cria `settings`.
 2. Infere `connections`: pesagem `source='scale'` → `scale: true`; amostra ou cursor `health_connect` → `watch: true`. Nenhum → não grava (onboarding).
 3. Apaga de `samples` e `goals` os tipos `heart_rate`, `resting_heart_rate`, `hrv`, `stress`, `sleep`.
 4. Apaga `sync_state` (backfill de 90 dias de passos). `PRAGMA user_version = 2`.
+
+Migração v2 → v3 (uma transação, idempotente): cria `daily_log`. Nada mais muda. `PRAGMA user_version = 3`.
 
 Peso da balança: `sample.data` guarda o registro original (`rawHex`, `parserVersion`, `impedanceRaw`).
 Passos: uma amostra por dia local, id `hc:steps:YYYY-MM-DD`, `startAt` = meia-noite local, `data: StepsData`.
@@ -181,8 +240,10 @@ Lê só `Steps` (permissão `READ_STEPS`) com `aggregateGroupByPeriod` em perío
 
 ## Exportar (`src/platform/share/shareExport.ts`)
 
-`shareCsv(type?)` (sem `type` = todas as métricas) e `shareBackup()` abrem a folha de compartilhamento do Android. Formatos puros em `src/domain/export.ts` (`samplesToCsv`, `buildBackup`). CSV `peso` ganha as colunas IMC, TMB, % gordura e massa magra (vazias se faltar perfil); CSV `passos`. Backup schema 2 inclui `connections` e `profile`.
+`shareCsv(type?)` (sem `type` = todas as métricas) e `shareBackup()` abrem a folha de compartilhamento do Android. Formatos puros em `src/domain/export.ts` (`samplesToCsv`, `buildBackup`). CSV `peso` ganha as colunas IMC, TMB, % gordura e massa magra (vazias se faltar perfil); CSV `passos`. Backup schema 2 inclui `connections` e `profile`; as preferências de nutrição e o `daily_log` ainda **não** entram no backup.
 
 ## Fontes
 
 `healthSource` (`src/platform/health/healthSource.ts`): no Expo Go é a fonte demo (90 dias determinísticos de pesagens e de passos, 6–10 mil por dia, ~15% de dias vazios, hoje parcial, `source: 'demo'`); no development build é o Health Connect. Não importe `healthConnectSource` diretamente.
+
+`remindersSource` (`src/platform/notifications/remindersSource.ts`): no Expo Go é `demoReminders` (no-op, `available: false`); no development build é `expoReminders` (expo-notifications, canal `lembretes`, gatilhos `DATE` únicos). Telas e `ui/` não importam `platform/notifications` (lint): usam `useReminderPermission` e `useReminderSync`.

@@ -5,7 +5,7 @@ Aplicativo pessoal Android em React Native + TypeScript, com Expo development bu
 - **Peso**, pela balança Yoda1 (anúncios BLE, sem GATT).
 - **Passos**, pelo relógio, lidos do Health Connect como **total por dia**.
 
-A partir do peso e de um perfil opcional (altura, data de nascimento, sexo), o app calcula métricas derivadas ao longo do tempo: IMC e faixa, faixa de peso saudável, TMB, % de gordura estimado, massa magra e distância pelos passos. Tudo fica só no celular (SQLite), sem conta e sem internet.
+A partir do peso e de um perfil opcional (altura, data de nascimento, sexo), o app calcula métricas derivadas ao longo do tempo: IMC e faixa, faixa de peso saudável, TMB, % de gordura estimado, massa magra e distância pelos passos. Com esses dados, a aba **Nutrição** mostra quantas calorias comer no dia para ir em direção à faixa saudável do IMC, os macronutrientes, um prato em medidas caseiras por refeição, dicas do que preferir e evitar, a meta de água com registro de copos e um checklist "treinei hoje", que soma o gasto do treino. Lembretes de refeição e de água chegam como notificações locais. Tudo fica só no celular (SQLite), sem conta e sem internet.
 
 Batimentos, batimento em repouso, HRV, estresse, sono e recuperação **saíram do app**. Quem atualiza de uma versão anterior tem esses dados apagados pela migração v2 do banco (veja **Dados**).
 
@@ -116,9 +116,38 @@ Faltando dado, a métrica some e aparece um aviso como "Informe altura e sexo em
 - A passada por altura é aproximada; a distância do relógio pode diferir.
 - Nada disso é diagnóstico. O app mostra o aviso "Estimativa por fórmula, erro de vários pontos percentuais. Não é diagnóstico." junto das estimativas.
 
+## Nutrição
+
+Ajustes › **Nutrição e rotina** pergunta:
+- rotina do dia a dia e esportes praticados, entre eles musculação, funcional, crossfit e as lutas (boxe, muay thai, jiu-jitsu, judô, caratê, taekwondo, capoeira, MMA);
+- treinos por semana, duração e objetivo;
+- restrições, alergias e condições de saúde;
+- horários de acordar e dormir, número de refeições, tamanho do copo e lembretes.
+
+Tudo é salvo na hora. O plano é **calculado na leitura** (`src/domain/nutrition/`, puro e testado) e nunca gravado:
+
+| Parte | Regra |
+|---|---|
+| Gasto do dia | TMB (Mifflin-St Jeor) × fator de atividade + treino marcado hoje |
+| Fator | média de passos dos 7 dias completos anteriores, só com o relógio conectado (< 5 mil 1,2 · < 7,5 mil 1,375 · < 10 mil 1,45 · ≥ 10 mil 1,55); sem relógio, a rotina (1,2 / 1,375 / 1,55) |
+| Treino | (MET − 1) × kg × horas (Compendium of Physical Activities). Lutas usam a média de uma aula inteira (6,5–8,0) |
+| Objetivo automático | meta de peso, se houver; senão IMC < 18,5 ganhar, 18,5–24,9 manter, ≥ 25 perder |
+| Perder | déficit de min(500, 20 % do gasto), nunca abaixo da TMB nem de 1.200 kcal (mulher) / 1.500 kcal (homem) |
+| Ganhar | +300 kcal (+400 abaixo do peso) |
+| Só manutenção | menor de 18, doença renal, gestação ou amamentação; abaixo do peso nunca recebe déficit |
+| Macros | proteína 1,6 g/kg para quem treina, 1,2 sem treino, 0,8 com doença renal (com obesidade, sobre o limite superior da faixa saudável); gordura com 25 % e piso de 0,6 g/kg; carboidrato completa |
+| Prato | almoço e jantar em conchas de arroz e feijão, palmas de proteína, metade do prato de salada e azeite; café e lanches com ideias próximas das kcal da refeição; restrições e alergias filtram tudo |
+| Água | 35 ml/kg + 500 ml por hora de treino marcada no dia |
+
+Exemplo: homem, 30 anos, 175 cm, 90 kg, 6.000 passos/dia → TMB 1.849, gasto 2.542, **2.040 kcal** (déficit de 500) e 3.150 ml de água. Com 1 h de musculação marcada: 2.400 kcal e 3.650 ml.
+
+**Lembretes.** São notificações locais (`expo-notifications`) para os próximos 7 dias, reagendadas quando algo muda e sempre que o app volta para a frente. Os de água param no dia em que a meta é batida. Ligar um lembrete pede a permissão `POST_NOTIFICATIONS`. Não funcionam no Expo Go.
+
+São estimativas por fórmula, não orientação individual: o app mostra o aviso "Não substitui a orientação de um nutricionista ou médico." e trava o plano em manutenção nos casos acima.
+
 ## Dados
 
-SQLite no celular (`pesagens.db`; `pesagens-demo.db` no Expo Go). Desinstalar o aplicativo apaga esses dados. Tabelas: `samples` (peso e passos), `goals`, `sync_state` (cursor por fonte) e `settings`.
+SQLite no celular (`pesagens.db`; `pesagens-demo.db` no Expo Go). Desinstalar o aplicativo apaga esses dados. Tabelas: `samples` (peso e passos), `goals`, `sync_state` (cursor por fonte), `settings` e `daily_log` (água e treinos de cada dia).
 
 **Schema v2** (`PRAGMA user_version = 2`, em `src/data/migrations.ts`), aplicado numa transação, nesta ordem:
 
@@ -127,9 +156,11 @@ SQLite no celular (`pesagens.db`; `pesagens-demo.db` no Expo Go). Desinstalar o 
 3. `DELETE FROM samples` e `DELETE FROM goals` para os tipos `heart_rate`, `resting_heart_rate`, `hrv`, `stress` e `sleep`.
 4. `DELETE FROM sync_state`, para que os passos façam o backfill de 90 dias.
 
-A migração é idempotente. `saveSamples` passou a ser **upsert**: atualiza a linha só se `value` ou `endAt` mudou e retorna quantas linhas mudaram.
+**Schema v3** (`PRAGMA user_version = 3`): `CREATE TABLE daily_log (day TEXT PRIMARY KEY, water_ml INTEGER NOT NULL DEFAULT 0, activities TEXT NOT NULL DEFAULT '[]')`. Nada mais muda, e os dados existentes são preservados. As preferências de nutrição ficam em `settings`, na chave `nutrition`.
 
-Exportação: CSV por métrica (`peso`, `passos`); o CSV de peso traz também IMC, TMB, % gordura e massa magra calculados. O backup JSON (schema 2) inclui amostras, metas, `connections` e `profile`.
+As migrações são idempotentes. `saveSamples` passou a ser **upsert**: atualiza a linha só se `value` ou `endAt` mudou e retorna quantas linhas mudaram.
+
+Exportação: CSV por métrica (`peso`, `passos`); o CSV de peso traz também IMC, TMB, % gordura e massa magra calculados. O backup JSON (schema 2) inclui amostras, metas, `connections` e `profile`; as preferências de nutrição e o registro diário ainda não entram.
 
 ## Protocolo da balança
 
@@ -186,7 +217,7 @@ npx expo-doctor
 npx expo export --platform android --output-dir /tmp/meu-peso-bundle
 ```
 
-Testes automatizados cobrem o protocolo da balança, a validade da sessão, o mapeamento do agregado de passos do Health Connect, a migração v1→v2 (inferência das conexões, deleções e reexecução), o upsert, as fronteiras do IMC, cada fórmula com valores conhecidos, a idade na data e a máscara de data.
+Testes automatizados cobrem o protocolo da balança, a validade da sessão, o mapeamento do agregado de passos do Health Connect, a migração v1→v2 (inferência das conexões, deleções e reexecução), a migração v2→v3, o registro diário de água e treinos, o plano de nutrição (fatores, pisos, travas, macros, prato, filtros por restrição, água e horários), o upsert, as fronteiras do IMC, cada fórmula com valores conhecidos, a idade na data e a máscara de data.
 
 Checklist no celular:
 
@@ -200,6 +231,9 @@ Checklist no celular:
 - Histórico permanece após encerrar e reabrir o app.
 - Permissão negada, Bluetooth desligado e ausência da balança produzem orientação.
 - Exclusão remove somente o registro escolhido.
+- Nutrição: sem perfil, pede o perfil; sem pesagem, pede para pesar. Marcar um treino sobe na hora as kcal e a água; restrições e alergias mudam o prato e as dicas.
+- Lembretes: ligar pede a permissão (negar mantém desligado e oferece abrir as configurações); a notificação chega no horário; bater a meta de água para os avisos de água do dia; reiniciar o celular mantém os agendamentos.
+- Atualização para o schema v3: histórico de peso, passos, metas e perfil preservados.
 
 A compilação nativa, instalação, persistência após reiniciar, recepção real de BLE e leitura do Health Connect exigem Android SDK/JDK e o celular; testes unitários ou exportação Metro não substituem essa validação.
 
