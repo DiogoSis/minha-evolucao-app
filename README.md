@@ -148,6 +148,34 @@ Resultado: 73,85 kg, estável. `impedanceRaw` guarda 5000, sem converter nem apr
 
 Referência de formato consultada: https://github.com/oliexdev/openScale/blob/master/android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/OkOkHandler.kt . Implementação TypeScript própria, sem portar biblioteca de composição corporal.
 
+## Releases (APK no GitHub)
+
+Ao enviar uma tag de versão, o workflow `.github/workflows/release.yml` roda typecheck, lint e testes. Depois compila o APK de release, assina com a mesma chave dos builds do EAS e publica em **Releases** com o `.apk` anexado. Em repositório público, o GitHub Actions não cobra pelos runners padrão.
+
+### Configurar uma vez: a chave de assinatura
+
+O Android só instala uma atualização por cima do app se o APK estiver assinado com a **mesma chave** do instalado. Com chave diferente, ele exige desinstalar, e desinstalar **apaga todo o histórico** (`pesagens.db`). Por isso o workflow usa a chave que o EAS já usa:
+
+1. `eas credentials -p android` › perfil de build › **Keystore: Manage everything needed to build your project** › **Download existing keystore**. Guarde o `.jks` e anote a senha da keystore, o alias e a senha da chave que o comando mostra.
+2. Converta para base64: `base64 -w0 sua-chave.jks > keystore.txt`
+3. No GitHub, em **Settings › Secrets and variables › Actions › New repository secret**, crie:
+   - `ANDROID_KEYSTORE_BASE64`: o conteúdo de `keystore.txt`
+   - `ANDROID_KEYSTORE_PASSWORD`
+   - `ANDROID_KEY_ALIAS`
+   - `ANDROID_KEY_PASSWORD`
+4. Apague o `keystore.txt` e guarde o `.jks` fora do repositório. Nunca faça commit da chave.
+
+### Publicar uma versão
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+A tag define a versão: `v1.2.3` vira `version` 1.2.3 e `versionCode` 10203 (`scripts/set-version.mjs`). O `versionCode` precisa ser **maior** que o do app instalado, senão o Android recusa a atualização. Confira o do último build do EAS com `eas build:version:get -p android`. O progresso aparece na aba **Actions**, e o APK sai em **Releases** em cerca de 15 minutos.
+
+Para instalar no celular, abra a release, baixe o `.apk` e permita a instalação de fontes desconhecidas para o navegador. Como a chave é a mesma, o app é atualizado e os dados ficam.
+
 ## Validação
 
 ```bash

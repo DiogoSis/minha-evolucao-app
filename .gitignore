@@ -1,5 +1,8 @@
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
+.env
+.env.local
+
 # dependencies
 node_modules/
 
@@ -45,3 +48,7 @@ yarn-error.*
 .agents/
 CLAUDE.md
 skills-lock.json
+
+# Chaves de assinatura (ficam só nos secrets do GitHub; *.jks já está acima)
+*.keystore
+keystore.txt
