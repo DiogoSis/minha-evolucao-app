@@ -44,7 +44,15 @@ export function waterTimes(prefs: Pick<NutritionPrefs, 'wakeTime' | 'sleepTime'>
   return out;
 }
 
-export type Reminder = { id: string; at: Date; kind: 'meal' | 'water'; title: string; body: string };
+export type Reminder = {
+  id: string;
+  at: Date;
+  kind: 'meal' | 'water';
+  /** Which meal (meal reminders only). */
+  meal?: MealKind;
+  title: string;
+  body: string;
+};
 
 const MEAL_TITLES: Record<MealKind, string> = {
   breakfast: 'Hora do café da manhã',
@@ -82,6 +90,7 @@ export function reminderSchedule(input: {
         id: `meal:${key}:${kind}`,
         at: at(minutes),
         kind: 'meal',
+        meal: kind,
         title: MEAL_TITLES[kind],
         body: `${lead}Veja o prato sugerido na aba Nutrição.`,
       });

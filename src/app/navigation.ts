@@ -9,6 +9,7 @@ export type ScreenMetric = MetricType | BodyMetric;
 export type TabParams = {
   Evolution: undefined;
   Today: undefined;
+  Nutrition: undefined;
   /** `request` changes on every "Pesar" tap so the screen scrolls again even if the params look the same. */
   Metrics: { metric?: ScreenMetric; focusCapture?: boolean; request?: number } | undefined;
   Settings: { section?: SettingsSection; request?: number } | undefined;

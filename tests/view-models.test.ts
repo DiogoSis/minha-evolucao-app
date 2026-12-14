@@ -23,7 +23,25 @@ import {
   type CountRow,
   type HealthConnectInput,
 } from '../src/screens/Settings/viewModel.ts';
-import { DEFAULT_NUTRITION_PREFS, RESTRICTIONS } from '../src/domain/nutrition/index.ts';
+import { DEFAULT_NUTRITION_PREFS, nutritionPlan, RESTRICTIONS } from '../src/domain/nutrition/index.ts';
+import {
+  adjustmentText,
+  bmiText,
+  checklistSports,
+  expenditureText,
+  fmtAmount,
+  macroRows,
+  mealSubtitle,
+  mealTitle,
+  nutritionEmpty,
+  planNotices,
+  plateLine,
+  remindersStatus,
+  targetText,
+  trainingSummary,
+  upcomingRows,
+  waterView,
+} from '../src/screens/Nutrition/viewModel.ts';
 import { capitalize, stepsCaption, weightEmptyText } from '../src/screens/Today/viewModel.ts';
 import { syncStatusText } from '../src/ui/syncText.ts';
 
@@ -198,4 +216,140 @@ test('Ajustes › Nutrição e rotina: hints, toggles, sports and schedule texts
   assert.equal(scheduleDraftError('07:0', '23:00'), '', 'no error while typing');
   assert.equal(scheduleDraftError('07:00', '23:00'), '');
   assert.match(scheduleDraftError('07:00', '10:00'), /entre 8 e 20 horas/);
+});
+
+// ---- Nutrição ---------------------------------------------------------------
+
+const nutritionNow = new Date('2026-12-13T10:00:00-03:00');
+const nutritionPlanFor = (over: Partial<Parameters<typeof nutritionPlan>[0]> = {}) => {
+  const result = nutritionPlan({
+    profile: { heightCm: 175, birthDate: '1996-06-01', sex: 'male' },
+    kg: 90,
+    stepsAvg: 6000,
+    prefs: DEFAULT_NUTRITION_PREFS,
+    activities: [],
+    weightGoal: null,
+    now: nutritionNow,
+    ...over,
+  });
+  if (result.status !== 'ok') throw new Error(result.status);
+  return result.plan;
+};
+
+test('Nutrição: empty states for missing profile and missing weight', () => {
+  const missing = nutritionEmpty({ status: 'missing', missing: ['height', 'sex'] })!;
+  assert.equal(missing.action, 'profile');
+  assert.match(missing.text, /Informe altura e sexo em Ajustes › Perfil para ver\.$/);
+  assert.equal(nutritionEmpty({ status: 'noWeight' })!.action, 'weigh');
+  assert.equal(nutritionEmpty({ status: 'ok', plan: nutritionPlanFor() }), null);
+});
+
+test('Nutrição: calorie texts (reference case, training, maintenance)', () => {
+  const plan = nutritionPlanFor();
+  assert.equal(adjustmentText(plan), 'Déficit de 500 kcal para perder peso');
+  assert.equal(expenditureText(plan), 'Gasto estimado: 2.542 kcal = TMB 1.849 × 1,375 (passos)');
+  assert.equal(bmiText(plan), 'IMC 29,4 · Sobrepeso');
+  assert.equal(targetText(plan), 'Rumo a 76,3 kg: cerca de 31 semanas neste ritmo (estimativa).');
+  assert.deepEqual(planNotices(plan, { conditions: [] }), []);
+  const trained = nutritionPlanFor({ stepsAvg: null, activities: [{ sport: 'muay_thai', minutes: 60 }] });
+  assert.equal(expenditureText(trained), 'Gasto estimado: 2.849 kcal = TMB 1.849 × 1,2 (rotina) + treino 630');
+  const keep = nutritionPlanFor({ prefs: { ...DEFAULT_NUTRITION_PREFS, goalMode: 'keep' } });
+  assert.equal(adjustmentText(keep), 'Calorias para manter o peso');
+  assert.equal(targetText(keep), '');
+  const gain = nutritionPlanFor({ kg: 55 });
+  assert.equal(adjustmentText(gain), 'Superávit de 400 kcal para ganhar peso');
+  const teen = nutritionPlanFor({ profile: { heightCm: 175, birthDate: '2011-01-01', sex: 'male' } });
+  assert.equal(bmiText(teen), 'IMC 29,4');
+  assert.match(planNotices(teen, { conditions: ['diabetes'] })[0], /menores de 18/);
+  assert.equal(planNotices(teen, { conditions: ['diabetes'] }).length, 1, 'condition notice hidden when locked');
+  assert.match(planNotices(plan, { conditions: ['hypertension'] })[0], /confirme estas sugestões/);
+});
+
+test('Nutrição: checklist sports and training summary', () => {
+  assert.deepEqual(checklistSports([], []), ['other']);
+  assert.deepEqual(checklistSports(['boxing', 'gym'], [{ sport: 'running', minutes: 30 }]), [
+    'gym',
+    'boxing',
+    'running',
+    'other',
+  ]);
+  assert.match(trainingSummary([], 0), /^Marque o que você treinou/);
+  assert.equal(
+    trainingSummary(
+      [
+        { sport: 'gym', minutes: 60 },
+        { sport: 'jiu_jitsu', minutes: 90 },
+      ],
+      1300,
+    ),
+    'Musculação 60 min, Jiu-jitsu 90 min · +1.300 kcal no dia',
+  );
+});
+
+test('Nutrição: macros rows share the kcal', () => {
+  const rows = macroRows(nutritionPlanFor());
+  assert.deepEqual(
+    rows.map(r => r.label),
+    ['Proteína', 'Carboidrato', 'Gordura'],
+  );
+  assert.ok(Math.abs(rows.reduce((t, r) => t + r.share, 0) - 1) < 1e-9);
+  assert.equal(rows[0].grams, '108 g');
+});
+
+test('Nutrição: plate lines in household measures', () => {
+  assert.equal(fmtAmount(0.5), '½');
+  assert.equal(fmtAmount(1.5), '1½');
+  assert.equal(fmtAmount(3), '3');
+  const line = (food: string, amount: number, one: string, many: string) => plateLine({ food, amount, one, many });
+  assert.equal(line('arroz', 3, 'concha cheia', 'conchas cheias'), '3 conchas cheias de arroz');
+  assert.equal(line('arroz', 1, 'concha cheia', 'conchas cheias'), '1 concha cheia de arroz');
+  assert.equal(line('arroz', 0.5, 'concha cheia', 'conchas cheias'), '½ concha cheia de arroz');
+  assert.equal(line('ovos', 1.5, 'par de ovos', 'pares de ovos'), '1½ pares de ovos');
+  assert.equal(
+    line('salada e legumes', 0.5, 'metade do prato', 'metade do prato'),
+    'Metade do prato de salada e legumes',
+  );
+  const plan = nutritionPlanFor();
+  const lunch = plan.meals.find(m => m.kind === 'lunch')!;
+  assert.equal(mealTitle(lunch), 'Almoço');
+  assert.equal(mealSubtitle(lunch), 'Cerca de 710 kcal · 38 g de proteína');
+});
+
+test('Nutrição: water progress and cups', () => {
+  assert.deepEqual(waterView(1250, 3150, 250), {
+    text: '1.250 de 3.150 ml',
+    cups: '5 de 13 copos de 250 ml',
+    progress: 1250 / 3150,
+    done: false,
+  });
+  const done = waterView(3300, 3150, 300);
+  assert.equal(done.text, '3.300 ml · meta de 3.150 ml batida');
+  assert.equal(done.progress, 1);
+  assert.equal(done.done, true);
+});
+
+test('Nutrição: upcoming times (always shown) and reminder status', () => {
+  const plan = nutritionPlanFor();
+  const rows = upcomingRows({ prefs: DEFAULT_NUTRITION_PREFS, plan, waterDone: false, now: nutritionNow });
+  assert.deepEqual(
+    rows.map(r => `${r.time} ${r.text}`),
+    [
+      '12:00 Água · 1 copo de 250 ml',
+      '12:30 Almoço · cerca de 710 kcal',
+      '14:00 Água · 1 copo de 250 ml',
+      '16:00 Água · 1 copo de 250 ml',
+    ],
+  );
+  const noWater = upcomingRows({ prefs: DEFAULT_NUTRITION_PREFS, plan, waterDone: true, now: nutritionNow });
+  assert.deepEqual(
+    noWater.map(r => r.time),
+    ['12:30', '16:15', '20:00'],
+  );
+  assert.equal(
+    upcomingRows({ prefs: DEFAULT_NUTRITION_PREFS, plan, waterDone: true, now: new Date('2026-12-13T22:30:00-03:00') })
+      .length,
+    0,
+  );
+  assert.match(remindersStatus(DEFAULT_NUTRITION_PREFS), /^Lembretes desligados/);
+  assert.equal(remindersStatus({ remindMeals: true, remindWater: true }), 'Lembretes de refeição e de água ligados.');
 });

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { EvolutionScreen } from '../screens/Evolution/EvolutionScreen';
 import { MetricsScreen } from '../screens/Metrics/MetricsScreen';
+import { NutritionScreen } from '../screens/Nutrition/NutritionScreen';
 import { SettingsScreen } from '../screens/Settings/SettingsScreen';
 import { TodayScreen } from '../screens/Today/TodayScreen';
 import { colors } from '../ui/theme';
@@ -13,6 +14,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 const ICONS: Record<keyof TabParams, [IconName, IconName]> = {
   Evolution: ['trending-up', 'trending-up-outline'],
   Today: ['today', 'today-outline'],
+  Nutrition: ['nutrition', 'nutrition-outline'],
   Metrics: ['stats-chart', 'stats-chart-outline'],
   Settings: ['settings', 'settings-outline'],
 };
@@ -34,6 +36,7 @@ export function TabsNavigator() {
     >
       <Tab.Screen name="Evolution" component={EvolutionScreen} options={{ title: 'Evolução' }} />
       <Tab.Screen name="Today" component={TodayScreen} options={{ title: 'Hoje' }} />
+      <Tab.Screen name="Nutrition" component={NutritionScreen} options={{ title: 'Nutrição' }} />
       <Tab.Screen name="Metrics" component={MetricsScreen} options={{ title: 'Métricas' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />
     </Tab.Navigator>
